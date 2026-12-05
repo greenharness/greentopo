@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `parse::unknown_fields` is now public (it returns the findings), and SEMANTICS section 15.2 names the
+  library items other tools (greencrag) build on as its public contract, with a
+  conformance test that uses them from outside the crate.
+
 ## v3.0.1
 
 ### Fixed

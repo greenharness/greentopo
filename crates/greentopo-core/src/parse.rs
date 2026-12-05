@@ -37,7 +37,23 @@ fn a(check: &'static str, msg: impl Into<String>) -> Finding {
     Finding::new(Layer::A, check, msg)
 }
 
-fn unknown_fields(node: &Node, allowed: &[&str], what: &str, file: &str, out: &mut Vec<Finding>) {
+/// The `frontmatter-parses` findings, with a did-you-mean hint, for every key
+/// of the map `node` that is not in `allowed`; empty when `node` is not a map.
+/// Part of the library's public contract (SEMANTICS section 15.2): other tools
+/// use it to reject unknown keys in their own front matter.
+pub fn unknown_fields(node: &Node, allowed: &[&str], what: &str, file: &str) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    push_unknown_fields(node, allowed, what, file, &mut findings);
+    findings
+}
+
+fn push_unknown_fields(
+    node: &Node,
+    allowed: &[&str],
+    what: &str,
+    file: &str,
+    out: &mut Vec<Finding>,
+) {
     let Some(map) = node.as_map() else { return };
     for (k, v) in map {
         if !allowed.contains(&k.as_str()) {
@@ -256,7 +272,7 @@ pub fn adr(file: &str, src: &str, origin: Origin) -> Result<Adr, Vec<Finding>> {
         )
         .in_file(file)]);
     }
-    unknown_fields(&doc, DOC_FIELDS, "frontmatter", file, &mut out);
+    push_unknown_fields(&doc, DOC_FIELDS, "frontmatter", file, &mut out);
 
     let id = want_str(&doc, "id", file, &mut out);
     let id = match id {
@@ -401,7 +417,7 @@ fn parse_entry(node: &Node, file: &str, out: &mut Vec<Finding>) -> Option<Entry>
         );
         return None;
     }
-    unknown_fields(node, ENTRY_FIELDS, "decision", file, out);
+    push_unknown_fields(node, ENTRY_FIELDS, "decision", file, out);
 
     let key = want_str(node, "key", file, out);
     if key.is_none() && node.get("key").is_none() {
@@ -649,7 +665,7 @@ pub fn registry(file: &str, src: &str) -> Result<Registry, Vec<Finding>> {
         )
         .in_file(file)]);
     }
-    unknown_fields(&doc, REGISTRY_FIELDS, "registry", file, &mut out);
+    push_unknown_fields(&doc, REGISTRY_FIELDS, "registry", file, &mut out);
 
     // Literal repository-relative paths, deliberately not patterns. A pattern
     // that matches nothing drops a record silently, and a pattern slightly too
@@ -723,7 +739,7 @@ pub fn registry(file: &str, src: &str) -> Result<Registry, Vec<Finding>> {
                     let (description, key_scopes) = if def.is_null() {
                         (None, None)
                     } else {
-                        unknown_fields(def, KEYDEF_FIELDS, "key", file, &mut out);
+                        push_unknown_fields(def, KEYDEF_FIELDS, "key", file, &mut out);
                         let d = want_str(def, "description", file, &mut out);
                         let s = def.get("scopes").map(|node| {
                             let list = want_str_list(def, "scopes", file, &mut out);

@@ -1733,3 +1733,23 @@ They are not the same promise, and the difference decides where
 - `Slot` is the pair `(key, scope)` by definition and will not gain a field.
   `Json` is a JSON value; a new variant breaks every `match` regardless, and
   the ones inside this repository should fail to compile when it does.
+
+### 15.2 Items other tools build on
+
+Other tools in the harness (greencrag first) parse their own front matter with
+this crate. These items are part of the library's contract, versioned as
+§15.1 says, and `crates/greentopo-core/tests/public_contract.rs` uses each of
+them from outside the crate, so a change to one fails a test here before it
+breaks a caller:
+
+- `yaml::split_frontmatter`, `yaml::parse`, `yaml::Node`, `yaml::Value`,
+  `yaml::YamlError`;
+- `model::Finding` (built with `Finding::new(layer, check, message)` and `.at`)
+  and `model::Layer`;
+- `parse::unknown_fields(node, allowed, what, file) -> Vec<Finding>`: the
+  `frontmatter-parses` findings for each key outside `allowed`, with a
+  did-you-mean hint; none when the node is not a map;
+- `glob::matches`.
+
+`split_frontmatter` reports the front matter as starting on line 2, and
+accepts only `---\n` line endings.
