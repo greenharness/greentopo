@@ -1,0 +1,18 @@
+greengate-provenance-v1
+commit 85a92d1c4956eb3482f2e0b4c84e62548e3847ab
+tree 26c2b757fb5cb1f6ff556d6a3c1c542ea1b3e6e8
+canon afd954eadb921577467e08e41f3669d3fea21dfb
+patch d91a0307473578b378f41ab1d1f047ac4dcffdfc
+plan docs/plans/2026-12-05-greentopo-core-public-contract.md 40989ee5d8813859aa44de87e7f52d85ab6518d549ab5ec890eaa44dd7436456
+review reviewed e46971f751a731cd34905cd7f258d79f3995731698dcdef71cb1857c8cbd5e58
+code-review backend reviewed e46971f751a731cd34905cd7f258d79f3995731698dcdef71cb1857c8cbd5e58
+code-review lang:rust reviewed e46971f751a731cd34905cd7f258d79f3995731698dcdef71cb1857c8cbd5e58
+preview not-required
+producer greenbelay 6.23.2
+
+-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg7UOvJ8myo4dhW907VFty7T/bUV
+RFQerK+MWJ4bjChwcAAAAUZ3JlZW5nYXRlLXByb3ZlbmFuY2UAAAAAAAAABnNoYTUxMgAA
+AFMAAAALc3NoLWVkMjU1MTkAAABAJECgPA0jiTekN9HitNS4FrDJXx9J7g9D37O17O3AVk
+tQfM00IuG1Xr74zCXan8hXNunSzVEpt/9c9SvbmXoXAg==
+-----END SSH SIGNATURE-----
