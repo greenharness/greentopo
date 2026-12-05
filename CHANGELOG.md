@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v3.1.0
+
 ### Added
 
 - `parse::unknown_fields` is now public (it returns the findings), and SEMANTICS section 15.2 names the
