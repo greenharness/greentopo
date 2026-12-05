@@ -4,7 +4,7 @@
 
 ### Added
 
-- `parse::unknown_fields` is now public, and SEMANTICS section 15.2 names the
+- `parse::unknown_fields` is now public (it returns the findings), and SEMANTICS section 15.2 names the
   library items other tools (greencrag) build on as its public contract, with a
   conformance test that uses them from outside the crate.
 

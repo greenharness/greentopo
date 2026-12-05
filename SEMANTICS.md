@@ -1746,7 +1746,9 @@ breaks a caller:
   `yaml::YamlError`;
 - `model::Finding` (built with `Finding::new(layer, check, message)` and `.at`)
   and `model::Layer`;
-- `parse::unknown_fields`;
+- `parse::unknown_fields(node, allowed, what, file) -> Vec<Finding>`: the
+  `frontmatter-parses` findings for each key outside `allowed`, with a
+  did-you-mean hint; none when the node is not a map;
 - `glob::matches`.
 
 `split_frontmatter` reports the front matter as starting on line 2, and
