@@ -37,7 +37,17 @@ fn a(check: &'static str, msg: impl Into<String>) -> Finding {
     Finding::new(Layer::A, check, msg)
 }
 
-fn unknown_fields(node: &Node, allowed: &[&str], what: &str, file: &str, out: &mut Vec<Finding>) {
+/// Push a `frontmatter-parses` finding, with a did-you-mean hint, for every key
+/// of the map `node` that is not in `allowed`. A node that is not a map pushes
+/// nothing. Part of the library's public contract (SEMANTICS section 15.2):
+/// other tools use it to reject unknown keys in their own front matter.
+pub fn unknown_fields(
+    node: &Node,
+    allowed: &[&str],
+    what: &str,
+    file: &str,
+    out: &mut Vec<Finding>,
+) {
     let Some(map) = node.as_map() else { return };
     for (k, v) in map {
         if !allowed.contains(&k.as_str()) {
