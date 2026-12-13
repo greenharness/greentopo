@@ -1,0 +1,18 @@
+greengate-provenance-v1
+commit e914705ed0c225155bbd5b883effbb43df81cc2f
+tree fd3a6111785c778b7493684d28337bd97b6b476c
+canon 671a69d18b675df1f688dd4bba854025cc452d15
+patch 8259f6ccb9042cad7359ef70a68b4e3a344ec309
+plan docs/plans/2026-12-13-npm-trusted-publishing.md 5de728e88c37d7f4d1276be9d5ac6c6b4de70467a371a9b3aa7f384b44f4b4bb
+review reviewed 0907126ba97462b6f7cdf876992fac41de6037a4015eea7ba4b0792d67652f4b
+code-review backend reviewed 0907126ba97462b6f7cdf876992fac41de6037a4015eea7ba4b0792d67652f4b
+code-review platform carried bedcb89aefd75893fce921b0d2a476144b7399429adc37b1dc50e4ab8682833b
+preview not-required
+producer greenbelay 6.31.0
+
+-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg7UOvJ8myo4dhW907VFty7T/bUV
+RFQerK+MWJ4bjChwcAAAAUZ3JlZW5nYXRlLXByb3ZlbmFuY2UAAAAAAAAABnNoYTUxMgAA
+AFMAAAALc3NoLWVkMjU1MTkAAABAZBbfoEZtBqHw+C2gq3LlQYN4Bk6LdHPqQSjXVrB0eU
+MSMsc+hSIYTUQuDOFFSCGDKN0J264KJa9r/YVTQOg6AQ==
+-----END SSH SIGNATURE-----
