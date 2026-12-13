@@ -55,8 +55,8 @@ token (run 49080896416). The person chose to leave 4.0.0 off npm and cut
 
 ## Phases
 
-- [x] Phase 1 — version bump, notes, the ticket's Resolution: `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md`.
-- [ ] Phase 2 — after the merge: tag the commit whose `Cargo.toml` reads 4.0.1, watch the run, verify npm.
+- [x] Phase 1 — version bump and notes: `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md`.
+- [ ] Phase 2 — after the merge: tag the commit whose `Cargo.toml` reads 4.0.1, watch the run, verify npm, then close the ticket with its Resolution in a second PR.
 
 ## Verification
 
@@ -78,5 +78,13 @@ token (run 49080896416). The person chose to leave 4.0.0 off npm and cut
   `gh run rerun <id> --failed`; an npm 403/404 means a package's trusted
   publisher is wrong, fixed then re-run the same way. A package published
   half-way that cannot be re-run is superseded by 4.0.2.
+
+## Implementation review
+
+- implementation-review (opus): approve-with-changes (33k, 26 s): Resolution moved to Phase 2, observed results recorded; `git diff v4.0.0 origin/main -- crates Cargo.toml` empty.
+
+## Observed (Phase 1)
+
+- `grep -m1 '^version = ' Cargo.toml` → `version = "4.0.1"`; `cargo metadata --locked --offline` → exit 0; `grep -c '^## v4.0.1' CHANGELOG.md` → 1; no change under `crates/` since v4.0.0. Pre-commit clippy and cargo-test passed.
 
 <!-- panel: repos=greentopo reviewers=backend,lang:rust,tui,unix body-sha=ff42c171fe6f -->
