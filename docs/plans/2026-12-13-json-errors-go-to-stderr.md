@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 branch: prog/follow-ups/t01-emit-error-stdout-contract
 repos: [greentopo]
 adrs: [decisions:ADR-0021, decisions:ADR-0012]
@@ -97,7 +97,7 @@ The document's fields do not change. It is still one line of JSON. Under `--json
 
 ## Phases
 
-- [ ] Phase 1 — move the document: `crates/greentopo/src/main.rs`.
+- [x] Phase 1 — move the document: `crates/greentopo/src/main.rs`.
   `emit_error` writes through a new `emit_err` that, like `emit`, ends
   quietly on a closed stderr (`eprintln!` panics). A `Reply`'s JSON goes to
   stderr when its `exit` is a failure code, one predicate over `E_FAIL`,
@@ -106,7 +106,7 @@ The document's fields do not change. It is still one line of JSON. Under `--json
   `crates/greentopo/tests/cli.rs`, one per Verification row, each asserting
   the exit code, an empty silent stream and one parsing JSON line on the
   other.
-- [ ] Phase 2 — say it: `SEMANTICS.md` (§12.1 bullet: errors under `--json`
+- [x] Phase 2 — say it: `SEMANTICS.md` (§12.1 bullet: errors under `--json`
   go to stderr; §15 adds the paragraph on why 4.0.0 is major),
   `docs/commands.md` (the `--json` row), the changelog fragment
   `changes/json-errors-stderr.md` from `amont changelog new` (breaking; it
@@ -117,15 +117,15 @@ The document's fields do not change. It is still one line of JSON. Under `--json
 
 ## Verification
 
-| Check | Input | Expected |
-|---|---|---|
-| unreadable corpus | `greentopo resolve x --json -C <dir with a broken .adr.yaml>` | exit 3, stdout 0 bytes, stderr one line, `jq -e '.ok==false'` |
-| undeclared scope | `greentopo relevant --path a --scope nope --json` on a fixture | exit 2, stdout 0 bytes, stderr one JSON line |
-| exit 1 | `greentopo heads --write --json` into a read-only directory | exit 1, stdout 0 bytes, stderr one JSON line |
-| verdict untouched | `greentopo resolve no.such-key --json` | exit 7, JSON on stdout, stderr 0 bytes |
-| closed stderr | the unreadable-corpus case with `2>&-` | exit 3, no panic |
-| migrate | `greentopo migrate nowhere --json` | exit 3, stdout 0 bytes, stderr one JSON line |
-| tests | the new tests | fail on 3.1.0, pass after; `cargo test --workspace` green |
+| Check | Input | Expected | Actual (2026-12-13, tree aa38d950c9e6) |
+|---|---|---|---|
+| unreadable corpus | `greentopo resolve x --json -C <dir with a broken .adr.yaml>` | exit 3, stdout 0 bytes, stderr one line, `jq -e '.ok==false'` | exit 3, stdout 0 B, stderr 1 line, `.ok` false |
+| undeclared scope | `greentopo relevant --path a --scope nope --json` on a fixture | exit 2, stdout 0 bytes, stderr one JSON line | exit 2, stdout 0 B, stderr 1 line, `.ok` false |
+| exit 1 | `greentopo heads --write --json` into a read-only directory | exit 1, stdout 0 bytes, stderr one JSON line | run with `HEADS.md` as a directory instead (fails under root too): exit 1, stdout 0 B, stderr 1 line, `.ok` false |
+| verdict untouched | `greentopo resolve no.such-key --json` | exit 7, JSON on stdout, stderr 0 bytes | exit 7, stderr 0 B, stdout `.state` "unknown" |
+| closed stderr | the unreadable-corpus case with `2>&-` | exit 3, no panic | exit 3, no panic; the test with a dropped stderr pipe failed against a panicking `eprint!` |
+| migrate | `greentopo migrate nowhere --json` | exit 3, stdout 0 bytes, stderr one JSON line | exit 3, stdout 0 B, stderr 1 line, `.ok` false |
+| tests | the new tests | fail on 3.1.0, pass after; `cargo test --workspace` green | 5 of 7 new tests failed on 3.1.0's `main.rs` (the 2 stdout-verdict tests pass on both), 14 of 14 pass after; the pre-commit `cargo-test` gate passed on 9d2c289 and 1fdc356; `pack.rs` test that pinned stdout updated to stderr |
 
 ## Decision log
 
@@ -134,7 +134,18 @@ The document's fields do not change. It is still one line of JSON. Under `--json
   says stderr, and the move is self-contained here. decided-by: agent
   (ADR-0080).
 - 2026-12-13 — the relais ticket comes before 4.0.0; the fragment names it.
+- 2026-12-13 — the fleet pack refresh (bf8bb18) rides this branch, as worktree-task's Start step asks for a behind pack; `cli.output.json-flag` is unchanged by it.
+- 2026-12-13 — CHANGELOG `## Unreleased` instead of a `changes/` fragment: `amont changelog new` is absent here and the repository has no `changes/`.
+- 2026-12-13 — review: emit_error's plain branch also goes through `emit_err`; SEMANTICS names the `--check` reports (stdout on exit 0 or 1, stderr when they cannot run).
 - 2026-12-13 — only the `ok:false` document moves. Exit-7 `unknown` objects,
   the `--all-repos` map and `check`'s report are results, and stay.
+
+## Implementation review
+
+- implementation-review (opus): approve-with-changes → approve on delta. Fixed: `let _` reason, banner, SEMANTICS overclaim. Deliberate: pack refresh, CHANGELOG, test race. 143k, 233 s.
+- backend (sonnet): approve-with-changes → approve. Deliberate: no JSON dev-dependency for one test. 71k, 41 s.
+- lang:rust (sonnet): approve-with-changes → approve; plain branch through `emit_err`, exit assertion order-free. 52k, 26 s.
+- unix (sonnet): approve-with-changes → approve; `--check` reports named in SEMANTICS. 63k, 31 s.
+- architect (sonnet): approve-with-changes → approve. Deliberate: `is_failure` stays beside the `E_*` constants in main.rs. 56k, 24 s.
 
 <!-- panel: repos=greentopo adds=contract reviewers=backend,lang:rust,unix,tui,architect,po body-sha=6c57a1dc3b52 -->
