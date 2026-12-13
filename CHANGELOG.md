@@ -2,17 +2,30 @@
 
 ## Unreleased
 
+## v4.0.0
+
 ### Breaking
 
 - Under `--json`, a command that could not answer (exit 1, 2 or 3) writes
   its error document (`{"error","exit","findings","ok":false}`) on stderr,
   and stdout stays empty, as the fleet rule `cli.output.json-flag` says.
   Before, the document was on stdout. Verdicts, `unknown` (exit 7) included,
-  and the `--all-repos` map stay on stdout. The next release is 4.0.0.
-  Migration: decide on the exit status, and read the document with `2>`;
-  `greentopo … --json | jq` now sees an empty stdout on a failure. relais
-  reads the document from stdout today and keeps only the exit code until it
-  reads stderr; that relais change comes before 4.0.0 is released.
+  reports and the `--all-repos` map stay on stdout. A usage error (exit 2)
+  is plain text on stderr, as before. This is 4.0.0.
+  Migration: the exit status stays the contract; branch on it before you
+  read stderr. `greentopo … --json | jq` now sees an empty stdout on a
+  failure. For example:
+
+  ```sh
+  greentopo resolve KEY --json >out.json 2>err.json; rc=$?
+  case $rc in
+    0|4|5|6|7) jq . out.json ;;              # a verdict
+    *) jq . err.json 2>/dev/null || cat err.json ;;  # error, or usage text
+  esac
+  ```
+
+  relais reads the document from stderr, then stdout, from v0.111.0; an
+  older relais keeps only the exit code of a failure.
 
 ## v3.1.0
 
