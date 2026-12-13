@@ -1,7 +1,7 @@
 +++
 type = "task"
 mode = "afk"
-status = "open"
+status = "closed"
 blocked_by = []
 repos = ["greentopo"]
 +++
@@ -40,3 +40,14 @@ credential.
   `greenharness/greentopo` `release.yaml` as its trusted publisher.
 - The comments and the summary row name trusted publishing, not a token.
 - No release is cut here: the 4.0.1 release is its own ticket.
+
+## Resolution
+
+gist: publish-npm now publishes by OIDC trusted publishing: no NPM_TOKEN, whoami or registry-url, npm 11.6.2, 403/404 hint names the trusted publisher.
+
+The PR changes `publish-npm` in `.github/workflows/release.yaml` only
+(plan `docs/plans/2026-12-13-npm-trusted-publishing.md`). Publish order,
+`--provenance` and the "already published" branch are unchanged. The OIDC
+publish is unverified until the 4.0.1 release (t06): t05 has set each
+package's trusted publisher. Any later check run against an existing tag must
+target one that is already fully published.
