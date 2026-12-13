@@ -1,7 +1,7 @@
 +++
 type = "task"
 mode = "hitl"
-status = "open"
+status = "closed"
 blocked_by = []
 repos = ["greentopo"]
 +++
@@ -30,3 +30,7 @@ login and 2FA code. Checklist for the person:
 The agent closes this ticket when the person says it is done.
 
 ## Resolution
+
+gist: the person set the trusted publisher and 2FA-only access on the npm packages (2026-12-13).
+
+Step 3 (`gh secret delete NPM_TOKEN`) stays open until the 4.0.1 publish succeeds; the release ticket carries it.
