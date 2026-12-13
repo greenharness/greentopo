@@ -67,7 +67,7 @@ until a relais release read the document from stderr: relais v0.111.0
 
 ## Phases
 
-- [ ] Phase 1 — version bump and notes: `Cargo.toml`, `Cargo.lock`,
+- [x] Phase 1 — version bump and notes: `Cargo.toml`, `Cargo.lock`,
   `CHANGELOG.md`, and the ticket's Resolution in
   `docs/programmes/follow-ups/t03-release-greentopo-4-0-0.md`.
 - [ ] Phase 2 — after the merge: check `git ls-remote --tags origin v4.0.0`
@@ -86,17 +86,35 @@ until a relais release read the document from stderr: relais v0.111.0
 
 ## Verification
 
-- Phase 1: `cargo build --locked` then `target/debug/greentopo --version`
-  → `greentopo 4.0.0`, `git diff --exit-code Cargo.lock` clean → <result>.
-- Phase 1: a failing `--json` command with `>out 2>err` → exit 1, 2 or 3,
-  `out` empty, `jq -e '.ok==false' err` succeeds → <result>.
-- Phase 1: `grep -m1 '^version = ' Cargo.toml` and
-  `grep -c '^## v4.0.0' CHANGELOG.md` → `4.0.0` and 1 → <result>.
+- Phase 1: `target/debug/greentopo --version` (an unlocked build) →
+  `greentopo 4.0.0`; `cargo metadata --locked --offline` → exit 0;
+  `git diff --exit-code Cargo.lock` → clean. `cargo build --locked` did not
+  run: no host slot within 300 s.
+- Phase 1: a broken corpus (`.adr.yaml` = `nonsense: [`),
+  `resolve release.trigger --json >out 2>err` → exit 3, `out` 0 bytes,
+  `jq -e '.ok==false' err` → true. `resolve --bogus --json` → exit 2, `out`
+  empty, plain-text stderr. `resolve no.such.key --json` → exit 7, stderr
+  empty, document on stdout.
+- Phase 1: the CHANGELOG snippet, run as written on exit 0, 7, 3 and a
+  usage error → the verdict, the verdict, the error document, the usage
+  text.
+- Phase 1: `grep -m1 '^version = ' Cargo.toml` → `version = "4.0.0"`;
+  `grep -c '^## v4.0.0' CHANGELOG.md` → 1.
+- Phase 1: pre-commit clippy and cargo-test were deferred to CI (host busy,
+  60 min queue); the PR checks run them before the merge.
 - Phase 2: every job of the release run concluded success (or skipped as
   unarmed, as for v3.1.0); `gh release view v4.0.0` lists the binaries;
   npm, crates.io and the tap formula read 4.0.0 where their job ran →
   <result>.
 
+## Implementation review
+
+- implementation-review (opus): approve-with-changes, round 1 (37k, 36 s): a Resolution claiming the tag fixed in 0e40937; plan rows filled here.
+- Delta (opus): approve-with-changes (20k, 21 s): round 1 resolved; `status = "closed"` deliberate: the ticket protocol closes it in the PR.
+
 ## Outcome
+
+Phase 1 is in the PR. Next: Phase 2, the tag and the release, after the
+merge; its evidence is the release run and the PR comment, not this file.
 
 <!-- panel: repos=greentopo reviewers=backend,lang:rust,platform,tui,unix,codex body-sha=a7a90d490b8e -->
