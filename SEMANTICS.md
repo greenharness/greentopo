@@ -1274,7 +1274,17 @@ after CI moved to `.forgejo/`, is skipped rather than reported.
   publishing a partial or false current state. What CI compares is the file
   after canonicalisation (§12.2), not its bytes.
 - **`--json` writes the result object to stdout and nothing else.** Warnings go
-  to stderr and are suppressed under `--json`.
+  to stderr and are suppressed under `--json`. A command that could not answer
+  (exit 1, 2 or 3, the failure kind of §14) writes nothing on stdout: its
+  error document, `{"error","exit","findings","ok":false}` on one line, goes to
+  stderr, as the fleet rule `cli.output.json-flag` says. A caller learns of
+  the failure from the exit status alone. A usage error is plain text on
+  stderr even under `--json`, so a caller parses stderr as JSON and reads a
+  parse failure as a usage error. A verdict, `unknown` (exit 7) included,
+  stays on stdout. One named exception: the `--all-repos` map is a report and
+  stays on stdout whatever its exit (1 for an unloadable member, 3 when none
+  loads); a member that could not load is its error object inside the map,
+  and stderr stays empty.
 - **A workspace is a set of trees, and the set is ordered.** `read_dir` returns
   its entries in no defined order, so discovery (§14.1) sorts repositories by
   name and deduplicates them by canonical root before anything reads them.
@@ -1686,6 +1696,13 @@ is a patch, because what `--check` pins is what its exit codes mean, not which
 files earn a finding. It has no caller the rule above protects unless a
 repository wires it in, and the repository that does has asked for exactly
 that.
+
+**4.0.0 is major, and here is the argument.** Under `--json` the error
+document of a command that could not answer moved from stdout to stderr. No
+field changed, but a caller that read it on stdout now finds stdout empty:
+that re-means the stream, which the pin below on "`--json` writes the result
+object and nothing else" covers. The exit codes are unchanged, so a caller
+that branches on them is unaffected.
 
 **From 1.0 those words mean what semver says they mean.** Before it, a breaking
 change shipped as a minor bump, which is the 0.x convention — and is why §3.7's

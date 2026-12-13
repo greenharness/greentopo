@@ -40,6 +40,32 @@ fn emit(text: &str) {
     }
 }
 
+/// Write to stderr, and end the write quietly when nobody is reading.
+///
+/// `eprintln!` panics on a failed write, and a stderr pipe whose reader has
+/// gone fails with EPIPE. A failure is already being reported when this runs,
+/// so the write is dropped and the caller's exit status stands.
+fn emit_err(text: &str) {
+    let _ = std::io::stderr().lock().write_all(text.as_bytes());
+}
+
+/// Whether an exit status says the command could not answer (SEMANTICS §14):
+/// the failure kind, which never shares a range with a verdict. Under
+/// `--json` its document goes to stderr, never to stdout.
+fn is_failure(exit: i32) -> bool {
+    matches!(exit, E_FAIL | E_USAGE | E_INVALID)
+}
+
+/// Print a reply's JSON: on stderr when the command failed, else on stdout.
+/// Not `is_error`: an exit-7 `unknown` sets it too, and that is a verdict.
+fn emit_reply_json(r: &render::Reply) {
+    if is_failure(r.exit) {
+        emit_err(&format!("{}\n", r.json));
+    } else {
+        emit(&format!("{}\n", r.json));
+    }
+}
+
 // Shadow the standard macros for the rest of this file, so that no print can
 // bypass `emit`. Textual scope: this must stay above every use.
 macro_rules! print {
@@ -369,7 +395,12 @@ fn loaded(args: &Args) -> Result<Loaded, i32> {
 
 fn emit_error(args: &Args, exit: i32, message: &str, findings: &[Finding]) {
     if args.json {
-        println!("{}", render::error_json(exit, message, findings));
+        // `cli.output.json-flag`: an error under `--json` goes to stderr, so
+        // stdout holds a result or nothing.
+        emit_err(&format!(
+            "{}\n",
+            render::error_json(exit, message, findings)
+        ));
     } else {
         eprintln!("greentopo: {}", message);
         for f in findings {
@@ -538,7 +569,7 @@ fn cmd_relevant(args: &Args) -> i32 {
     };
     let r = relevant::relevant_in(&l, &q);
     if args.json {
-        println!("{}", r.json);
+        emit_reply_json(&r);
     } else if r.exit == 0 {
         print!("{}", r.text);
         let _ = std::io::stdout().flush();
@@ -794,7 +825,7 @@ fn cmd_rule(args: &Args) -> i32 {
     };
     let r = render::rule_in(&l, &id);
     if args.json {
-        println!("{}", r.json);
+        emit_reply_json(&r);
     } else if r.exit == 0 {
         print!("{}", r.text);
         let _ = std::io::stdout().flush();

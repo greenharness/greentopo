@@ -1266,12 +1266,13 @@ fn a_pack_keyed_aval_is_refused_by_every_command_that_loads_the_corpus() {
     ] {
         let got = run(&c, args);
         assert_eq!(got.code, 3, "{args:?}: {}", got.all());
+        // Under `--json` the error document is on stderr (cli.output.json-flag).
         assert!(
-            got.out.contains("\"pack-parses\"") && got.out.contains("unknown pack field `aval`"),
+            got.err.contains("\"pack-parses\"") && got.err.contains("unknown pack field `aval`"),
             "{args:?}: {}",
-            got.out
+            got.err
         );
-        assert_eq!(got.err, "", "{args:?}: {}", got.err);
+        assert_eq!(got.out, "", "{args:?}: {}", got.out);
         assert!(
             !got.all().contains("pack-legacy-key") && !got.all().contains("old `aval:` key"),
             "{args:?}: {}",
