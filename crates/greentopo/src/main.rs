@@ -44,9 +44,11 @@ fn emit(text: &str) {
 ///
 /// `eprintln!` panics on a failed write, and a stderr pipe whose reader has
 /// gone fails with EPIPE. A failure is already being reported when this runs,
-/// so the write is dropped and the caller's exit status stands.
+/// so any write error is dropped, EPIPE or not, and the caller's exit status
+/// stands. Only `emit_error` and `emit_reply_json` go through here; the other
+/// `eprintln!` lines in this file predate it.
 fn emit_err(text: &str) {
-    let _ = std::io::stderr().lock().write_all(text.as_bytes());
+    let _ = std::io::stderr().lock().write_all(text.as_bytes()); // stderr gone: the exit status already reports the failure
 }
 
 /// Whether an exit status says the command could not answer (SEMANTICS §14):
@@ -181,6 +183,9 @@ EXIT
 ";
 
 /// Failures, disjoint from every verdict.
+// The failure kind of SEMANTICS §14. `is_failure` names exactly these three:
+// a new failure code is added there too, or its `--json` document lands on
+// stdout.
 const E_FAIL: i32 = 1;
 const E_USAGE: i32 = 2;
 const E_INVALID: i32 = 3;
@@ -402,10 +407,11 @@ fn emit_error(args: &Args, exit: i32, message: &str, findings: &[Finding]) {
             render::error_json(exit, message, findings)
         ));
     } else {
-        eprintln!("greentopo: {}", message);
+        let mut text = format!("greentopo: {}\n", message);
         for f in findings {
-            eprintln!("  {}", f);
+            text.push_str(&format!("  {}\n", f));
         }
+        emit_err(&text);
     }
 }
 

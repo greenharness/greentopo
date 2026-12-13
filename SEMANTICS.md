@@ -1281,7 +1281,10 @@ after CI moved to `.forgejo/`, is skipped rather than reported.
   the failure from the exit status alone. A usage error is plain text on
   stderr even under `--json`, so a caller parses stderr as JSON and reads a
   parse failure as a usage error. A verdict, `unknown` (exit 7) included,
-  stays on stdout. One named exception: the `--all-repos` map is a report and
+  stays on stdout, and so does a report: `check --json`, `heads --check
+  --json` and `traits --check --json` print their findings on stdout whatever
+  their exit, since the findings are the answer. One named exception: the
+  `--all-repos` map is a report and
   stays on stdout whatever its exit (1 for an unloadable member, 3 when none
   loads); a member that could not load is its error object inside the map,
   and stderr stays empty.

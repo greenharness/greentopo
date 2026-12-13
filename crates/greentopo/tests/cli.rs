@@ -1341,7 +1341,7 @@ fn no_help_line_is_wider_than_80_columns() {
     assert!(wide.is_empty(), "lines wider than 80 columns: {:#?}", wide);
 }
 
-// --- `--json` errors go to stderr (cli.output.json-flag) -------------------
+// `--json` errors go to stderr (cli.output.json-flag).
 
 /// A failure under `--json`: stdout holds nothing, and stderr holds exactly
 /// the one-line error document, whose `exit` is the process's.
@@ -1355,8 +1355,9 @@ fn assert_json_failure(got: &Run, code: i32) {
         "stderr must be the error document: {}",
         got.err
     );
+    let exit = format!(r#""exit":{}"#, code);
     assert!(
-        line.contains(&format!(r#""exit":{},"#, code)),
+        line.contains(&format!("{},", exit)) || line.contains(&format!("{}}}", exit)),
         "the document's exit must be the process's: {}",
         got.err
     );
@@ -1438,7 +1439,9 @@ fn json_error_survives_a_stderr_nobody_reads() {
         .spawn()
         .expect("spawn greentopo");
     // Close the read end before the child writes: its write gets EPIPE, which
-    // `eprintln!` would turn into a panic (exit 101).
+    // `eprintln!` would turn into a panic (exit 101). The child loads a corpus
+    // before it writes, so the drop wins; were it to lose, the test still
+    // checks the stream and the status, and only the EPIPE goes unexercised.
     drop(child.stderr.take());
     let o = child.wait_with_output().expect("wait");
     assert_eq!(o.status.code(), Some(3));
