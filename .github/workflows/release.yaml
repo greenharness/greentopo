@@ -336,7 +336,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # `contents: read` narrows the workflow-level `write` — this job publishes
-    # nothing to the repository. `id-token: write` is what `npm publish
+    # nothing to the repository. `id-token: write` is the credential npm trusted
+    # publishing exchanges for a publish token, and what `npm publish
     # --provenance` signs with, so npm can attest these bytes came from this
     # workflow at this tag rather than from somebody's laptop.
     permissions:
@@ -423,9 +424,10 @@ jobs:
                 # Trusted publishing is configured per package on npmjs.com, and
                 # npm answers 403 or 404 when a package does not name this
                 # workflow, so say the cause.
-                echo "::error::npm refused $(basename "$dir") (403 or 404)."
-                echo "::error::The package must name greenharness/greentopo, workflow release.yaml,"
-                echo "::error::as its trusted publisher (npmjs.com, the package's Settings)."
+                echo "::error::npm refused $(basename "$dir") (403 or 404); the output above has the cause."
+                echo "::error::Most likely the package must name greenharness/greentopo, workflow release.yaml,"
+                echo "::error::as its trusted publisher (npmjs.com, the package's Settings); a wrong"
+                echo "::error::package name or scope also answers 404."
                 echo "::error::Then re-run without a new tag: gh workflow run release.yaml --ref ${GITHUB_REF_NAME}"
                 exit 1
               else
