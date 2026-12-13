@@ -28,7 +28,16 @@ or closed as not worth doing. Reached when no ticket here is open.
 
 ## Handoff
 
-2026-12-13: t01 closed by greentopo PR #76 (errors under --json go to
-stderr, breaking). Its follow-ups are filed: t02 (relais reads stderr),
-then t03 (release greentopo 4.0.0), which waits on t02. The map has no
-front matter, so the tick skips it; drive it by hand (claim, then launch).
+2026-12-13: t02 closed (relais PR #937, relais v0.111.0 reads the error
+document from stderr). t03 closed with greentopo v4.0.0 on GitHub,
+crates.io and the tap, but its npm publish failed on an expired
+NPM_TOKEN (run 49080896416). The person chose trusted publishing with
+2FA required and no token, and a 4.0.1 release instead of rerunning
+4.0.0. Next, in order: "Publish greentopo to npm by trusted publishing,
+with no token" (afk) and "Set trusted publisher and 2FA on greentopo's
+npm packages" (the person's checklist, in that ticket), then "Release
+greentopo 4.0.1 so npm carries the 4.x line".
+
+Your steps (the agent cannot run these):
+1. The checklist in t05-npm-package-settings.md — because it needs the
+   person's npm login and 2FA code.
