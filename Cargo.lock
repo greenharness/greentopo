@@ -4,11 +4,11 @@ version = 3
 
 [[package]]
 name = "greentopo"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "greentopo-core",
 ]
 
 [[package]]
 name = "greentopo-core"
-version = "4.0.0"
+version = "4.0.1"
