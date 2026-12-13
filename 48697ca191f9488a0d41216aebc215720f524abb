@@ -1,0 +1,20 @@
+greengate-provenance-v1
+commit 9d28f546412ec250c3b6cc453da85702ecae94d9
+tree 48697ca191f9488a0d41216aebc215720f524abb
+canon f688d5a5f1f6ed90d2bb8cfdc2021bf4ad54fcdb
+patch f818f531663f11578118af4c217968ef040f183e
+plan docs/plans/2026-12-13-json-errors-go-to-stderr.md 5f9819fdc5439f13fcd8df8e5b19c622c21c41f64eec65187e354694371876e7
+review reviewed aa38d950c9e611fb7434f982d496d9691ed831860f1e1f3b476e1a8a24ede9d6
+code-review backend carried 83f42ff2ee80a387e859c29b905a2dd93b6f4be13aabdb77836bb8a3b5fbd9ec
+code-review lang:rust carried 83f42ff2ee80a387e859c29b905a2dd93b6f4be13aabdb77836bb8a3b5fbd9ec
+code-review unix carried 83f42ff2ee80a387e859c29b905a2dd93b6f4be13aabdb77836bb8a3b5fbd9ec
+code-review architect carried 83f42ff2ee80a387e859c29b905a2dd93b6f4be13aabdb77836bb8a3b5fbd9ec
+preview not-required
+producer greenbelay 6.31.0
+
+-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg7UOvJ8myo4dhW907VFty7T/bUV
+RFQerK+MWJ4bjChwcAAAAUZ3JlZW5nYXRlLXByb3ZlbmFuY2UAAAAAAAAABnNoYTUxMgAA
+AFMAAAALc3NoLWVkMjU1MTkAAABAs2Epk+mUloGOqcphkxH/qMVjZ3Qbel8eHIlc+NLh/f
+dUf/0Ki+1eFoQqkuXfllambgOKv1MhgRB8Vxu0nQgjBA==
+-----END SSH SIGNATURE-----
