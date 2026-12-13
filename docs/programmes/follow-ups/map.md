@@ -41,3 +41,10 @@ greentopo 4.0.1 so npm carries the 4.x line".
 Your steps (the agent cannot run these):
 1. The checklist in t05-npm-package-settings.md — because it needs the
    person's npm login and 2FA code.
+
+2026-12-13: t06 closed: greentopo 4.0.1 tagged on 47a450e (PR #84) and
+on npm; its run 49140400574 succeeded. Its Resolution says all seven
+packages carry provenance, but the closing session checked three. Filed
+t07-verify-4-0-1-npm-provenance.md for the other four and the
+greenspotter-cli-probe gate. Your step from t06 still stands: delete the
+NPM_TOKEN secret (`gh secret delete NPM_TOKEN -R greenharness/greentopo`).
