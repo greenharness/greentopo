@@ -50,7 +50,7 @@ path, each optionally `@<rev>`; the commit id is what gets recorded. See
 
 | | |
 |---|---|
-| `--json` | machine output on stdout, warnings suppressed |
+| `--json` | machine output on stdout, warnings suppressed; when the command cannot answer (exit 1–3), stdout is empty and the error document is on stderr |
 | `-C <dir>` | run as if started in `<dir>` |
 | `--all-repos` | on `resolve`, `keys`, `heads`, `history` and `rules`: ask every corpus `greentopo repos` lists, and report them keyed by name |
 

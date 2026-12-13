@@ -1340,3 +1340,114 @@ fn no_help_line_is_wider_than_80_columns() {
         .collect();
     assert!(wide.is_empty(), "lines wider than 80 columns: {:#?}", wide);
 }
+
+// `--json` errors go to stderr (cli.output.json-flag).
+
+/// A failure under `--json`: stdout holds nothing, and stderr holds exactly
+/// the one-line error document, whose `exit` is the process's.
+fn assert_json_failure(got: &Run, code: i32) {
+    assert_eq!(got.code, code, "out: {}\nerr: {}", got.out, got.err);
+    assert!(got.out.is_empty(), "stdout must be empty: {}", got.out);
+    let line = got.err.strip_suffix('\n').unwrap_or(&got.err);
+    assert!(!line.contains('\n'), "stderr must be one line: {}", got.err);
+    assert!(
+        line.starts_with('{') && line.ends_with('}') && line.contains(r#""ok":false"#),
+        "stderr must be the error document: {}",
+        got.err
+    );
+    let exit = format!(r#""exit":{}"#, code);
+    assert!(
+        line.contains(&format!("{},", exit)) || line.contains(&format!("{}}}", exit)),
+        "the document's exit must be the process's: {}",
+        got.err
+    );
+}
+
+/// A verdict under `--json`: stdout holds the object, stderr nothing.
+fn assert_json_verdict(got: &Run, code: i32) {
+    assert_eq!(got.code, code, "out: {}\nerr: {}", got.out, got.err);
+    assert!(got.err.is_empty(), "stderr must be empty: {}", got.err);
+    assert!(got.out.starts_with('{'), "stdout must be JSON: {}", got.out);
+}
+
+const BROKEN: &str = "dir: docs/adr\nscopes: [\nkeys:\n  a.b:\n";
+
+#[test]
+fn json_error_on_an_unreadable_corpus_goes_to_stderr() {
+    let r = scratch("json-err-unreadable");
+    write(&r, ".adr.yaml", BROKEN);
+    assert_json_failure(&run(&r, &["resolve", "a.b", "--json"]), 3);
+}
+
+#[test]
+fn json_error_on_an_undeclared_scope_goes_to_stderr() {
+    let r = scratch("json-err-scope");
+    write(&r, ".adr.yaml", REGISTRY);
+    write(&r, "docs/adr/0001-one.md", NUMBERED);
+    let got = run(
+        &r,
+        &["relevant", "--path", "a", "--scope", "nope", "--json"],
+    );
+    assert_json_failure(&got, 2);
+}
+
+#[test]
+fn json_error_on_a_failed_write_goes_to_stderr() {
+    // HEADS.md is a directory, so the write fails whoever runs the test:
+    // a read-only directory would not stop root.
+    let r = scratch("json-err-write");
+    write(&r, ".adr.yaml", REGISTRY);
+    write(&r, "docs/adr/0001-one.md", NUMBERED);
+    fs::create_dir_all(r.join("docs/adr/HEADS.md")).expect("mkdir");
+    assert_json_failure(&run(&r, &["heads", "--write", "--json"]), 1);
+}
+
+#[test]
+fn json_error_from_migrate_goes_to_stderr() {
+    let r = scratch("json-err-migrate");
+    assert_json_failure(&run(&r, &["migrate", "nowhere", "--json"]), 3);
+}
+
+#[test]
+fn json_unknown_is_a_verdict_and_stays_on_stdout() {
+    let r = scratch("json-unknown");
+    write(&r, ".adr.yaml", REGISTRY);
+    write(&r, "docs/adr/0001-one.md", NUMBERED);
+    assert_json_verdict(&run(&r, &["resolve", "no.such-key", "--json"]), 7);
+    assert_json_verdict(&run(&r, &["rule", "no-such-rule", "--json"]), 7);
+}
+
+#[test]
+fn json_all_repos_map_stays_on_stdout_when_a_member_fails() {
+    let ws = workspace("json-map-unloadable");
+    write(&ws.join("beta"), ".adr.yaml", BROKEN);
+    let got = run(&ws, &["resolve", "a.b", "--all-repos", "--json"]);
+    assert_json_verdict(&got, 1);
+    assert!(got.out.contains(r#""beta":{"error":"#), "{}", got.out);
+}
+
+#[test]
+fn json_error_survives_a_stderr_nobody_reads() {
+    use std::process::Stdio;
+    let r = scratch("json-err-dead-stderr");
+    write(&r, ".adr.yaml", BROKEN);
+    let mut child = Command::new(bin())
+        .args(["resolve", "a.b", "--json"])
+        .current_dir(&r)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn greentopo");
+    // Close the read end before the child writes: its write gets EPIPE, which
+    // `eprintln!` would turn into a panic (exit 101). The child loads a corpus
+    // before it writes, so the drop wins; were it to lose, the test still
+    // checks the stream and the status, and only the EPIPE goes unexercised.
+    drop(child.stderr.take());
+    let o = child.wait_with_output().expect("wait");
+    assert_eq!(o.status.code(), Some(3));
+    assert!(
+        o.stdout.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&o.stdout)
+    );
+}
