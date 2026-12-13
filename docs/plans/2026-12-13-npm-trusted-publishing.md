@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 branch: prog/follow-ups/t04-npm-trusted-publishing
 repos: [greentopo]
 adrs: []
@@ -56,7 +56,7 @@ packages and root, names this workflow as its trusted publisher.
 
 ## Phases
 
-- [ ] Phase 1 — edit the job and verify: `.github/workflows/release.yaml`
+- [x] Phase 1 — edit the job and verify: `.github/workflows/release.yaml`
 
 ## Verification
 
@@ -74,6 +74,17 @@ packages and root, names this workflow as its trusted publisher.
   Until then the OIDC path is unverified.
 - Rollback: revert the PR; the old job needs the expired `NPM_TOKEN`, so a
   revert alone does not publish. Published versions are immutable.
+
+## Implementation review
+
+- implementation-review: round 1 approve-with-changes, delta approve-with-changes; plan tick and comments fixed (opus).
+- backend: round 1 approve-with-changes (403/404 wording), delta approve; fixed.
+- platform: approve; deliberate: Node-floor comment on the npm pin left out, today's Node 22 satisfies it.
+
+Verification: actionlint reports only the two existing notes (lines 238, 283);
+the grep for `NPM_TOKEN|NODE_AUTH_TOKEN|whoami|registry-url` hits only the
+comment on `registry-url`; publish order and package list are unchanged in
+the diff. The OIDC publish itself is unverified until the 4.0.1 release.
 
 ## Full reviews (reference)
 
