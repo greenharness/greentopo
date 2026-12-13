@@ -37,7 +37,7 @@ decided-by: agent (ADR-0080); reopen: set status = "open" in docs/programmes/fol
   `relevant`/`rule` replies write the error document to stderr when the exit
   is a failure code (1, 2 or 3, SEMANTICS §14), and stdout stays empty.
 - Verdicts, `unknown` (exit 7) included, and the `--all-repos` map stay on
-  stdout; SEMANTICS §12.1 names the map as the one exception.
+  stdout; SEMANTICS §12 (the `--json` bullet) names the map as the one exception.
 - Breaking, so the next release is 4.0.0 (SEMANTICS §15, CHANGELOG).
 - Plan: `docs/plans/2026-12-13-json-errors-go-to-stderr.md`.
 - Follow-up before 4.0.0 is released: relais `parse_greentopo_output` reads

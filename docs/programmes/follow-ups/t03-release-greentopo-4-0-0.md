@@ -12,7 +12,8 @@ repos = ["greentopo"]
 greentopo PR #76 moved the `--json` error document to stderr, a breaking
 change (SEMANTICS §15, CHANGELOG): the next release is 4.0.0. It is held
 until a relais release reads the document from stderr (t02), so relais
-does not lose its error messages. Cut 4.0.0 then.
+does not lose its error messages. Cut 4.0.0 then. Until then, cut no 3.x
+release from main: main already carries the breaking change.
 
 ## Look at
 
