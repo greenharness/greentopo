@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v4.0.1
+
+### Fixed
+
+- v4.0.0 was not published to npm: its publish failed on an expired token,
+  so npm stayed at 3.1.0. 4.0.1 carries the same code and publishes the
+  npm packages by trusted publishing (OIDC), with no token. Install 4.0.0
+  from GitHub, crates.io or the Homebrew tap; npm has 4.0.1 onward.
+
 ## v4.0.0
 
 ### Breaking
