@@ -39,7 +39,9 @@ gist: greentopo 4.0.0 ships the `--json` error document on stderr; relais v0.111
   branches on the exit status; the 4.0.0 build was checked: exit 3 leaves
   stdout empty and the document on stderr, verdicts (exit 0, 7) stay on
   stdout, a usage error is plain text on stderr.
-- `v4.0.0` is tagged on this PR's merge commit after a `workflow_dispatch`
-  dry run on main, by `amont land --tag v4.0.0`; the release run and its
-  published artifacts are recorded in the PR.
+- After this PR merges, its ticket session tags `v4.0.0` on the merge
+  commit (`amont land --tag v4.0.0`, after a `workflow_dispatch` dry run on
+  main) and reports `DONE` only once the release run has published; the
+  run, the tag sha and the published versions are recorded in a comment on
+  this PR. A release that fails is fixed as 4.0.1, never by moving the tag.
 - Plan: `docs/plans/2026-12-13-release-greentopo-4-0-0.md`.
