@@ -298,7 +298,7 @@ jobs:
             echo "| channel | armed | needs |"
             echo "|---|---|---|"
             echo "| GitHub release | yes | nothing |"
-            echo "| npm | ${{ vars.PUBLISH_NPM == 'true' && 'yes' || 'NO' }} | \`PUBLISH_NPM\` + \`NPM_TOKEN\` |"
+            echo "| npm | ${{ vars.PUBLISH_NPM == 'true' && 'yes' || 'NO' }} | \`PUBLISH_NPM\` + a trusted publisher on each npm package |"
             echo "| crates.io | ${{ vars.PUBLISH_CRATES == 'true' && 'yes' || 'NO' }} | \`PUBLISH_CRATES\` + \`CARGO_REGISTRY_TOKEN\` |"
             echo "| homebrew tap | ${{ vars.PUBLISH_TAP == 'true' && 'yes' || 'NO' }} | \`PUBLISH_TAP\` + \`TAP_DEPLOY_KEY\` + a seeded \`Formula/greentopo.rb\` |"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -326,16 +326,18 @@ jobs:
     # Keyed on the ref being a TAG rather than on dry_run, exactly as
     # publish-crates is, so a workflow_dispatch against an existing tag can
     # resume a publish that failed for a reason outside this repository.
-    # Gated on a repository VARIABLE, not just the tag, because this repository
-    # does not yet carry the credential this job needs. A release that failed
-    # three jobs on a missing secret would read as a broken release rather than
-    # as an unarmed channel. Set the variable when the secret is in place:
+    # Gated on a repository VARIABLE, not just the tag, so a channel that is not
+    # set up reads as unarmed rather than as a broken release. There is no
+    # token: each npm package names this workflow as its trusted publisher, and
+    # the workflow's OIDC token is the only credential. Set the variable once
+    # every package does:
     #     gh variable set PUBLISH_NPM -R greenharness/greentopo --body true
     if: github.ref_type == 'tag' && vars.PUBLISH_NPM == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # `contents: read` narrows the workflow-level `write` — this job publishes
-    # nothing to the repository. `id-token: write` is what `npm publish
+    # nothing to the repository. `id-token: write` is the credential npm trusted
+    # publishing exchanges for a publish token, and what `npm publish
     # --provenance` signs with, so npm can attest these bytes came from this
     # workflow at this tag rather than from somebody's laptop.
     permissions:
@@ -346,7 +348,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org
+      # No `registry-url`: it writes an .npmrc that reads NODE_AUTH_TOKEN and
+      # fills it with a placeholder, a stray credential beside the OIDC one.
+      # npm's default registry is registry.npmjs.org already.
+      # Trusted publishing needs npm 11.5.1 or later; node 22 ships npm 10.
+      - run: npm install -g npm@11.6.2 && npm --version
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -394,28 +400,8 @@ jobs:
           echo "the greentopo tarball carries both wrappers"
 
       - name: Publish platform packages, then greentopo
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
-
-          if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
-            echo "::error::NPM_TOKEN is not set for this environment."
-            exit 1
-          fi
-
-          # Say WHO the token is before using it. A publish that 403s tells you
-          # nothing about whether the token was rejected outright or accepted
-          # and then refused a particular action — and those have completely
-          # different fixes. One call separates them, before anything is
-          # written.
-          if who=$(npm whoami 2>&1); then
-            echo "authenticated as $who"
-          else
-            echo "::error::the token does not authenticate: $who"
-            echo "::error::Create a new one and re-run: gh secret set NPM_TOKEN --repo ${GITHUB_REPOSITORY}"
-            exit 1
-          fi
 
           # ORDER IS LOAD-BEARING. `greentopo` declares each platform package at this
           # exact version, and npm validates that a dependency version exists at
@@ -434,17 +420,14 @@ jobs:
               printf '%s\n' "$out"
               if printf '%s' "$out" | grep -qiE "cannot publish over|previously published|EPUBLISHCONFLICT"; then
                 echo "  already published — continuing"
-              elif printf '%s' "$out" | grep -q "E403"; then
-                # Every one of these packages is created by its FIRST publish,
-                # and creating a package is a different permission from updating
-                # one. npm says only "You may not perform that action with these
-                # credentials", which sends people to check the secret is set —
-                # it is, or `npm whoami` above would have failed.
-                echo "::error::403 creating $(basename "$dir"). The token authenticates but may not CREATE packages."
-                echo "::error::These are all first publishes, so that is the permission being refused:"
-                echo "::error::  · granular token — 'Packages and scopes' must be Read and write on ALL packages."
-                echo "::error::    Selecting individual packages cannot work here: they do not exist yet."
-                echo "::error::  · classic token — must be Automation (Read-only cannot publish; Publish prompts for 2FA)."
+              elif printf '%s' "$out" | grep -qE "E403|E404"; then
+                # Trusted publishing is configured per package on npmjs.com, and
+                # npm answers 403 or 404 when a package does not name this
+                # workflow, so say the cause.
+                echo "::error::npm refused $(basename "$dir") (403 or 404); the output above has the cause."
+                echo "::error::Most likely the package must name greenharness/greentopo, workflow release.yaml,"
+                echo "::error::as its trusted publisher (npmjs.com, the package's Settings); a wrong"
+                echo "::error::package name or scope also answers 404."
                 echo "::error::Then re-run without a new tag: gh workflow run release.yaml --ref ${GITHUB_REF_NAME}"
                 exit 1
               else
