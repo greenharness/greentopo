@@ -1282,12 +1282,13 @@ after CI moved to `.forgejo/`, is skipped rather than reported.
   stderr even under `--json`, so a caller parses stderr as JSON and reads a
   parse failure as a usage error. A verdict, `unknown` (exit 7) included,
   stays on stdout, and so does a report: `check --json`, `heads --check
-  --json` and `traits --check --json` print their findings on stdout whatever
-  their exit, since the findings are the answer. One named exception: the
-  `--all-repos` map is a report and
-  stays on stdout whatever its exit (1 for an unloadable member, 3 when none
-  loads); a member that could not load is its error object inside the map,
-  and stderr stays empty.
+  --json` and `traits --check --json` print their findings on stdout when
+  they exit 0 or 1, since the findings are the answer. A check that could not
+  run at all (exit 3: the corpus would not load, or `traits` could not
+  inspect) is a failure, and its document goes to stderr. One named
+  exception: the `--all-repos` map is a report and stays on stdout whatever
+  its exit (1 for an unloadable member, 3 when none loads); a member that
+  could not load is its error object inside the map, and stderr stays empty.
 - **A workspace is a set of trees, and the set is ordered.** `read_dir` returns
   its entries in no defined order, so discovery (§14.1) sorts repositories by
   name and deduplicates them by canonical root before anything reads them.
