@@ -235,6 +235,24 @@ fn a_path_resolves_its_own_traits_and_rules() {
     assert!(d.out.contains("disclaims  cmd/tool/**"), "{}", d.out);
     let j = run(&r, &["traits", "--path", "web/a.tsx", "--json"]);
     assert!(j.out.contains("\"traits\":[\"ui\"]"), "{}", j.out);
+    assert!(web.err.contains("hidden by traits"), "{}", web.err);
+    for flag in ["--all-repos", "--all-traits"] {
+        let x = run(&r, &["rules", "--path", "web/a.tsx", flag]);
+        assert_eq!(x.code, 2, "{}", x.err);
+    }
+    // A path no area covers is unfiltered.
+    let open = corpus("per-path-open", "areas:\n  \"web/**\": [ui]\n");
+    let o = run(
+        &open,
+        &["rules", "--level", "constraint", "--path", "other/x"],
+    );
+    assert!(
+        o.out.contains("cli.exit") && o.out.contains("ui.answer"),
+        "{}",
+        o.out
+    );
+    let ot = run(&open, &["traits", "--path", "other/x"]);
+    assert!(ot.out.contains("(uncovered"), "{}", ot.out);
     let bad = run(&r, &["traits", "--summary", "--path", "web/a.tsx"]);
     assert_eq!(bad.code, 2, "{}", bad.err);
 }

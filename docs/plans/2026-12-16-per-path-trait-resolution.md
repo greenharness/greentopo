@@ -33,11 +33,14 @@ repository's union. Make the effect of a line on one path visible.
 
 ## Phases
 
-- [ ] Phase 1 — `Filter.paths`, `rules --path`, `traits --path`, tests, docs.
+- [x] Phase 1 — `Filter.paths`, `rules --path`, `traits --path`, tests, docs.
 
 ## Verification
 
 - Tests: an `areas:` path resolves its trait's rules; a path under a
   `"**": []` area resolves none of them; a `disclaims:` path is reported with
-  its glob and resolves no trait; an uncovered path is unfiltered.
+  its glob and keeps the traits its areas give (disclaims never subtract); an uncovered path is unfiltered.
+- `rules --path` with `--all-repos` or `--all-traits` is refused (exit 2).
+- Run: `cargo test -p greentopo --test traits` → 28 passed; clippy and fmt
+  run by the commit gate (26 checks passed).
 - `cargo test --workspace`, `cargo clippy`, `cargo fmt --check`.

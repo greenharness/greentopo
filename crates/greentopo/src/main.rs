@@ -641,6 +641,10 @@ fn cmd_rules(args: &Args) -> i32 {
         eprintln!("greentopo: `greentopo rules --full` prints every rule's text and cannot be combined with --index");
         return E_USAGE;
     }
+    if !args.paths.is_empty() && (args.all_repos || args.all_traits) {
+        eprintln!("greentopo: `rules --path` cannot be combined with --all-repos or --all-traits");
+        return E_USAGE;
+    }
     let governs = match args.governs.as_deref() {
         None => None,
         Some(text) => match greentopo_core::model::Governs::parse(text) {
