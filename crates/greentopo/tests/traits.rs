@@ -258,6 +258,9 @@ fn a_path_resolves_its_own_traits_and_rules() {
     );
     let ot = run(&open, &["traits", "--path", "other/x"]);
     assert!(ot.out.contains("(uncovered"), "{}", ot.out);
+    let noreg = scratch("per-path-noreg");
+    let nd = run(&noreg, &["traits", "--detect", "--path", "web/a.tsx"]);
+    assert_eq!(nd.code, 2, "{}", nd.err);
     let bad = run(&r, &["traits", "--summary", "--path", "web/a.tsx"]);
     assert_eq!(bad.code, 2, "{}", bad.err);
 }

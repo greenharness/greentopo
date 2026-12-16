@@ -722,6 +722,12 @@ fn cmd_traits(args: &Args) -> i32 {
         eprintln!("greentopo: `traits` takes one of --summary, --detect, --check");
         return E_USAGE;
     }
+    if !args.paths.is_empty() && (args.summary || args.detect || args.check) {
+        eprintln!(
+            "greentopo: `traits --path` cannot be combined with --summary, --detect or --check"
+        );
+        return E_USAGE;
+    }
     if args.all_repos {
         eprintln!("greentopo: `traits` describes one repository; use -C <repo>");
         return E_USAGE;
@@ -756,12 +762,6 @@ fn cmd_traits(args: &Args) -> i32 {
         Err(c) => return c,
     };
     if !args.paths.is_empty() {
-        if args.summary || args.detect || args.check {
-            eprintln!(
-                "greentopo: `traits --path` cannot be combined with --summary, --detect or --check"
-            );
-            return E_USAGE;
-        }
         if args.json {
             println!("{}", greentopo::traits::paths_json(&l, &args.paths));
         } else {
