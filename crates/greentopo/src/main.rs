@@ -140,6 +140,7 @@ SOURCES
 OPTIONS
     --json        machine output on stdout, warnings suppressed
     --path        relevant: a file or directory you are about to touch;
+                  rules, traits: resolve for these paths, not the repository;
                   repeatable
     --text        relevant: the task, in words
     --changed     relevant: add what git reports modified, staged or untracked
@@ -670,6 +671,7 @@ fn cmd_rules(args: &Args) -> i32 {
         all_traits: args.all_traits,
         governs,
         full: args.full,
+        paths: args.paths.clone(),
     };
     if args.all_repos {
         return all_repos(args, |l, _| render::rules_in(l, &filter));
@@ -749,6 +751,21 @@ fn cmd_traits(args: &Args) -> i32 {
         Ok(l) => l,
         Err(c) => return c,
     };
+    if !args.paths.is_empty() {
+        if args.summary || args.detect || args.check {
+            eprintln!(
+                "greentopo: `traits --path` cannot be combined with --summary, --detect or --check"
+            );
+            return E_USAGE;
+        }
+        if args.json {
+            println!("{}", greentopo::traits::paths_json(&l, &args.paths));
+        } else {
+            print!("{}", greentopo::traits::paths_text(&l, &args.paths));
+            let _ = std::io::stdout().flush();
+        }
+        return 0;
+    }
     if args.summary {
         // The hook's line. Reads the corpus only: no git, no detection.
         if args.json {

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- `greentopo traits --path <p>` names the traits one path resolves from `areas:`
+  and the `disclaims:` lines matching it, and `greentopo rules --path <p>`
+  lists the rules for those paths (it parsed `--path` and ignored it before).
+
 ## v4.0.1
 
 ### Fixed

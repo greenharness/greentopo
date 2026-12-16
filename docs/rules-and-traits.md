@@ -99,6 +99,10 @@ every `--json` and tool payload, and in one hook line printed even when nothing
 is hidden. A hidden rule is still active: `greentopo rule <id>` explains it and
 `--all-traits` lists it. Without `areas`, nothing changes.
 
+`greentopo traits --path <p>` shows what one path resolves — the traits its areas
+give, and any `disclaims` line matching it, which never removes a trait — and
+`greentopo rules --path <p>` lists the rules for that path (repeatable).
+
 `greentopo traits --detect` proposes areas from the files git tracks, and `greentopo
 traits --check` reports what the declaration misses, locally per package, plus
 any glob that matches nothing. Detection is advisory and leans toward
