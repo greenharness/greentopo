@@ -1,0 +1,18 @@
+greengate-provenance-v1
+commit 1dd239edc04617ff866240b4a5619ef3de68964d
+tree e2e62ac1f0acccc555414193de2b69cc8365b65a
+canon 4f8d2bd2dadc7300b7e311117964da2ec26d03bf
+patch 73a1db26000e673019da695fe0aeb17fd43a8ee1
+plan docs/plans/2026-12-16-per-path-trait-resolution.md be0a239dbcd1f17ce65a08bb1322d9d03397eecdd78cb0058ce06df298c7719f
+review reviewed 625407033c2dd8e118a6670506160827fd2102a0a28d4f389f9551f9c006bd67
+code-review lang:rust reviewed 625407033c2dd8e118a6670506160827fd2102a0a28d4f389f9551f9c006bd67
+code-review unix reviewed 625407033c2dd8e118a6670506160827fd2102a0a28d4f389f9551f9c006bd67
+preview not-required
+producer greenbelay 6.31.0
+
+-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg7UOvJ8myo4dhW907VFty7T/bUV
+RFQerK+MWJ4bjChwcAAAAUZ3JlZW5nYXRlLXByb3ZlbmFuY2UAAAAAAAAABnNoYTUxMgAA
+AFMAAAALc3NoLWVkMjU1MTkAAABAZxFAenj6FSlC6IPi+FMJJzuipqNgsGD19FRXZoPUhZ
+y5Oh2iIMz/xCA66dGmOT2H4qSF1fobuXgnf+mOohUGAQ==
+-----END SSH SIGNATURE-----
