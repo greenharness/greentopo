@@ -527,6 +527,66 @@ pub fn traits_json(l: &Loaded) -> Json {
         )
 }
 
+/// The disclaims globs matching a path, with the same directory rule as
+/// `path_traits` (a path ending in `/` is covered by a glob matching beneath it).
+fn disclaimed<'a>(reg: &'a Registry, path: &str) -> Vec<&'a Area> {
+    reg.disclaims
+        .iter()
+        .filter(|a| match path.strip_suffix('/') {
+            Some(d) => glob::matches_under(&a.glob, d),
+            None => glob::matches(&a.glob, path),
+        })
+        .collect()
+}
+
+/// `greentopo traits --path <p>`: the traits in force for each path, and the
+/// `disclaims` lines that also match it. `disclaims` is display only: it never
+/// removes a trait, so a disclaimed path shows none only because no area gives it.
+pub fn paths_text(l: &Loaded, paths: &[String]) -> String {
+    let reg = l.graph.registry();
+    let mut s = String::new();
+    for p in paths {
+        let t = match applicability::path_traits(reg, p) {
+            Some(t) if t.is_empty() => "(none: only untargeted rules)".to_string(),
+            Some(t) => t.join(", "),
+            None => "(uncovered: every rule applies)".to_string(),
+        };
+        s.push_str(&format!("{}  {}\n", p, t));
+        for a in disclaimed(reg, p) {
+            s.push_str(&format!(
+                "  disclaims  {}  [{}]\n",
+                a.glob,
+                a.traits.join(", ")
+            ));
+        }
+    }
+    s
+}
+
+pub fn paths_json(l: &Loaded, paths: &[String]) -> Json {
+    let reg = l.graph.registry();
+    let items: Vec<Json> = paths
+        .iter()
+        .map(|p| {
+            Json::obj()
+                .set("path", p.as_str())
+                .set_opt("traits", applicability::path_traits(reg, p))
+                .set(
+                    "disclaims",
+                    disclaimed(reg, p)
+                        .into_iter()
+                        .map(|a| {
+                            Json::obj()
+                                .set("glob", a.glob.as_str())
+                                .set("traits", a.traits.clone())
+                        })
+                        .collect::<Vec<Json>>(),
+                )
+        })
+        .collect();
+    Json::obj().set("paths", items)
+}
+
 pub fn traits_text(l: &Loaded) -> String {
     let reg = l.graph.registry();
     let mut s = String::new();

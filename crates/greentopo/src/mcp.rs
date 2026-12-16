@@ -918,6 +918,7 @@ fn tools_call(root: &Path, id: Json, msg: &Json) -> Json {
                 all_traits,
                 governs,
                 full,
+                paths: Vec::new(),
             })
         }
         "greentopo_rule" => match req_str(args, "id") {

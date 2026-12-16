@@ -591,6 +591,9 @@ pub struct Filter {
     pub governs: Option<Governs>,
     /// Each rule with its body (`greentopo rules --full`).
     pub full: bool,
+    /// Resolve traits for these paths instead of the whole repository
+    /// (`greentopo rules --path`); empty means the repository.
+    pub paths: Vec<String>,
 }
 
 /// The rules a filter selects, in the order they are printed.
@@ -622,7 +625,7 @@ fn selected<'a>(g: &'a Graph, f: &Filter) -> (Vec<(&'a Rule, Option<String>)>, O
     let scope = if f.all_traits {
         Scope::All
     } else {
-        Scope::for_query(g.registry(), &[])
+        Scope::for_query(g.registry(), &f.paths)
     };
     let (kept, omitted) =
         applicability::filter(g.registry(), &scope, v.iter().map(|(r, _)| *r).collect());

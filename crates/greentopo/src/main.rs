@@ -140,6 +140,7 @@ SOURCES
 OPTIONS
     --json        machine output on stdout, warnings suppressed
     --path        relevant: a file or directory you are about to touch;
+                  rules, traits: resolve for these paths, not the repository;
                   repeatable
     --text        relevant: the task, in words
     --changed     relevant: add what git reports modified, staged or untracked
@@ -640,6 +641,10 @@ fn cmd_rules(args: &Args) -> i32 {
         eprintln!("greentopo: `greentopo rules --full` prints every rule's text and cannot be combined with --index");
         return E_USAGE;
     }
+    if !args.paths.is_empty() && (args.all_repos || args.all_traits) {
+        eprintln!("greentopo: `rules --path` cannot be combined with --all-repos or --all-traits");
+        return E_USAGE;
+    }
     let governs = match args.governs.as_deref() {
         None => None,
         Some(text) => match greentopo_core::model::Governs::parse(text) {
@@ -670,6 +675,7 @@ fn cmd_rules(args: &Args) -> i32 {
         all_traits: args.all_traits,
         governs,
         full: args.full,
+        paths: args.paths.clone(),
     };
     if args.all_repos {
         return all_repos(args, |l, _| render::rules_in(l, &filter));
@@ -716,6 +722,12 @@ fn cmd_traits(args: &Args) -> i32 {
         eprintln!("greentopo: `traits` takes one of --summary, --detect, --check");
         return E_USAGE;
     }
+    if !args.paths.is_empty() && (args.summary || args.detect || args.check) {
+        eprintln!(
+            "greentopo: `traits --path` cannot be combined with --summary, --detect or --check"
+        );
+        return E_USAGE;
+    }
     if args.all_repos {
         eprintln!("greentopo: `traits` describes one repository; use -C <repo>");
         return E_USAGE;
@@ -749,6 +761,15 @@ fn cmd_traits(args: &Args) -> i32 {
         Ok(l) => l,
         Err(c) => return c,
     };
+    if !args.paths.is_empty() {
+        if args.json {
+            println!("{}", greentopo::traits::paths_json(&l, &args.paths));
+        } else {
+            print!("{}", greentopo::traits::paths_text(&l, &args.paths));
+            let _ = std::io::stdout().flush();
+        }
+        return 0;
+    }
     if args.summary {
         // The hook's line. Reads the corpus only: no git, no detection.
         if args.json {

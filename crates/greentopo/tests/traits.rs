@@ -175,6 +175,97 @@ fn areas_hide_rules_about_other_traits_and_say_so_on_stderr() {
 }
 
 #[test]
+fn a_path_resolves_its_own_traits_and_rules() {
+    let r = corpus(
+        "per-path",
+        "areas:\n  \"**\": []\n  \"web/**\": [ui]\n  \"cmd/**\": [cli]\ndisclaims:\n  \"cmd/tool/**\": [cli]\n",
+    );
+    // An `areas:` path resolves its trait's rules and untargeted ones.
+    let web = run(
+        &r,
+        &["rules", "--level", "constraint", "--path", "web/a.tsx"],
+    );
+    assert_eq!(web.code, 0, "{}", web.err);
+    assert!(
+        web.out.contains("ui.answer") && web.out.contains("any.names"),
+        "{}",
+        web.out
+    );
+    assert!(!web.out.contains("cli.exit"), "{}", web.out);
+    // A path only the empty catch-all area covers resolves untargeted rules.
+    let doc = run(
+        &r,
+        &["rules", "--level", "constraint", "--path", "docs/a.md"],
+    );
+    assert!(doc.out.contains("any.names"), "{}", doc.out);
+    assert!(
+        !doc.out.contains("ui.answer") && !doc.out.contains("cli.exit"),
+        "{}",
+        doc.out
+    );
+    // Two paths keep a rule when either applies.
+    let both = run(
+        &r,
+        &[
+            "rules",
+            "--level",
+            "constraint",
+            "--path",
+            "web/a.tsx",
+            "--path",
+            "cmd/x.go",
+        ],
+    );
+    assert!(
+        both.out.contains("ui.answer") && both.out.contains("cli.exit"),
+        "{}",
+        both.out
+    );
+
+    let t = run(
+        &r,
+        &["traits", "--path", "web/a.tsx", "--path", "docs/a.md"],
+    );
+    assert_eq!(t.code, 0, "{}", t.err);
+    assert!(t.out.contains("web/a.tsx  ui"), "{}", t.out);
+    assert!(t.out.contains("docs/a.md  (none"), "{}", t.out);
+    // A disclaimed path is reported with its line; disclaims never subtract.
+    let d = run(&r, &["traits", "--path", "cmd/tool/main.go"]);
+    assert!(d.out.contains("cmd/tool/main.go  cli"), "{}", d.out);
+    assert!(d.out.contains("disclaims  cmd/tool/**"), "{}", d.out);
+    let j = run(&r, &["traits", "--path", "web/a.tsx", "--json"]);
+    assert!(j.out.contains("\"traits\":[\"ui\"]"), "{}", j.out);
+    assert!(
+        web.err
+            .contains("hidden by traits (ui): 1 constraint(s), 0 heuristic(s)"),
+        "{}",
+        web.err
+    );
+    for flag in ["--all-repos", "--all-traits"] {
+        let x = run(&r, &["rules", "--path", "web/a.tsx", flag]);
+        assert_eq!(x.code, 2, "{}", x.err);
+    }
+    // A path no area covers is unfiltered.
+    let open = corpus("per-path-open", "areas:\n  \"web/**\": [ui]\n");
+    let o = run(
+        &open,
+        &["rules", "--level", "constraint", "--path", "other/x"],
+    );
+    assert!(
+        o.out.contains("cli.exit") && o.out.contains("ui.answer"),
+        "{}",
+        o.out
+    );
+    let ot = run(&open, &["traits", "--path", "other/x"]);
+    assert!(ot.out.contains("(uncovered"), "{}", ot.out);
+    let noreg = scratch("per-path-noreg");
+    let nd = run(&noreg, &["traits", "--detect", "--path", "web/a.tsx"]);
+    assert_eq!(nd.code, 2, "{}", nd.err);
+    let bad = run(&r, &["traits", "--summary", "--path", "web/a.tsx"]);
+    assert_eq!(bad.code, 2, "{}", bad.err);
+}
+
+#[test]
 fn the_summary_prints_even_when_nothing_is_hidden() {
     let r = corpus("both", "areas:\n  \"web/**\": [ui]\n  \"cmd/**\": [cli]\n");
     let got = run(&r, &["traits", "--summary"]);
