@@ -235,7 +235,12 @@ fn a_path_resolves_its_own_traits_and_rules() {
     assert!(d.out.contains("disclaims  cmd/tool/**"), "{}", d.out);
     let j = run(&r, &["traits", "--path", "web/a.tsx", "--json"]);
     assert!(j.out.contains("\"traits\":[\"ui\"]"), "{}", j.out);
-    assert!(web.err.contains("hidden by traits"), "{}", web.err);
+    assert!(
+        web.err
+            .contains("hidden by traits (ui): 1 constraint(s), 0 heuristic(s)"),
+        "{}",
+        web.err
+    );
     for flag in ["--all-repos", "--all-traits"] {
         let x = run(&r, &["rules", "--path", "web/a.tsx", flag]);
         assert_eq!(x.code, 2, "{}", x.err);

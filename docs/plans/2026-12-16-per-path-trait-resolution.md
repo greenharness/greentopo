@@ -43,4 +43,4 @@ repository's union. Make the effect of a line on one path visible.
 - `rules --path` with `--all-repos` or `--all-traits` is refused (exit 2).
 - Run: `cargo test -p greentopo --test traits` → 28 passed; clippy and fmt
   run by the commit gate (26 checks passed).
-- `cargo test --workspace`, `cargo clippy`, `cargo fmt --check`.
+- The push gate and CI run the full workspace tests.
