@@ -1127,47 +1127,6 @@ fn a_large_pack_is_compared_inside_the_budget() {
 }
 
 #[test]
-fn the_generator_version_is_not_a_declaration() {
-    let fleet = producer("gen-fleet");
-    let c = vendored_from(&fleet, "gen-consumer");
-    let pack = fs::read_to_string(fleet.join("greentopo.pack")).unwrap();
-    assert!(pack.lines().any(|l| l.starts_with("greentopo: ")), "{pack}");
-    let bumped: String = pack
-        .lines()
-        .map(|l| {
-            if l.starts_with("greentopo: ") {
-                "greentopo: \"99.0.0\"".to_string()
-            } else {
-                l.to_string()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-        + "\n";
-    assert_ne!(bumped, pack);
-    fs::write(fleet.join("greentopo.pack"), bumped).unwrap();
-    commit_all(&fleet, "newer generator");
-
-    let got = run(&c, &["add", "--check"]);
-    assert_eq!(got.code, 0, "{}", got.all());
-    assert!(got.out.contains("same declarations"), "{}", got.out);
-    let quiet = run(&c, &["add", "--check", "--quiet"]);
-    assert_eq!(quiet.code, 0, "{}", quiet.all());
-    assert_eq!(quiet.out, "");
-
-    let pack = fs::read_to_string(fleet.join("greentopo.pack")).unwrap();
-    fs::write(
-        fleet.join("greentopo.pack"),
-        pack.replace("What starts a release", "Changed"),
-    )
-    .unwrap();
-    commit_all(&fleet, "changed declaration");
-    let got = run(&c, &["add", "--check"]);
-    assert_eq!(got.code, 1, "{}", got.all());
-    assert!(got.out.contains("behind"), "{}", got.out);
-}
-
-#[test]
 fn a_move_that_cannot_be_compared_stays_behind() {
     // A 40-hex revision differing from the vendored commit and absent from
     // the source: `resolve` answers offline, the fetch fails.
@@ -1353,33 +1312,81 @@ fn add_check_reads_a_source_that_moved_to_aval_pack_only_as_behind() {
     assert!(got.out.contains("behind"), "{}", got.out);
 }
 
-#[test]
-fn a_vendored_pack_written_by_another_generator_version_is_current() {
-    // The version a pack names is the generator's, never compared with the
-    // running one: a pack written by 2.0.0 reads the same under 3.0.0.
-    let fleet = producer("other-version-fleet");
-    let pack = fs::read_to_string(fleet.join("greentopo.pack")).unwrap();
-    let older: String = pack
-        .lines()
-        .map(|l| {
-            if l.starts_with("greentopo: ") {
-                "greentopo: \"0.1.0\"".to_string()
-            } else {
-                l.to_string()
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-        + "\n";
-    assert_ne!(older, pack);
-    fs::write(fleet.join("greentopo.pack"), older).unwrap();
-    commit_all(&fleet, "an older generator");
-    let c = vendored_from(&fleet, "other-version-consumer");
+/// Every test that reads this crate's own version. CI runs them on every run
+/// and leaves them out of the `ci-main-rust` gate, which a version-only bump
+/// reuses (ci.version-exempt-gates-read-no-version): a new one belongs here.
+mod own_version {
+    use super::*;
 
-    let got = run(&c, &["check"]);
-    assert_eq!(got.code, 0, "{}", got.all());
-    assert!(!got.all().contains("warning:"), "{}", got.all());
-    let got = run(&c, &["add", "--check"]);
-    assert_eq!(got.code, 0, "{}", got.all());
-    assert!(got.out.contains("current"), "{}", got.out);
+    #[test]
+    fn the_generator_version_is_not_a_declaration() {
+        let fleet = producer("gen-fleet");
+        let c = vendored_from(&fleet, "gen-consumer");
+        let pack = fs::read_to_string(fleet.join("greentopo.pack")).unwrap();
+        assert!(pack.lines().any(|l| l.starts_with("greentopo: ")), "{pack}");
+        let bumped: String = pack
+            .lines()
+            .map(|l| {
+                if l.starts_with("greentopo: ") {
+                    "greentopo: \"99.0.0\"".to_string()
+                } else {
+                    l.to_string()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        assert_ne!(bumped, pack);
+        fs::write(fleet.join("greentopo.pack"), bumped).unwrap();
+        commit_all(&fleet, "newer generator");
+
+        let got = run(&c, &["add", "--check"]);
+        assert_eq!(got.code, 0, "{}", got.all());
+        assert!(got.out.contains("same declarations"), "{}", got.out);
+        let quiet = run(&c, &["add", "--check", "--quiet"]);
+        assert_eq!(quiet.code, 0, "{}", quiet.all());
+        assert_eq!(quiet.out, "");
+
+        let pack = fs::read_to_string(fleet.join("greentopo.pack")).unwrap();
+        fs::write(
+            fleet.join("greentopo.pack"),
+            pack.replace("What starts a release", "Changed"),
+        )
+        .unwrap();
+        commit_all(&fleet, "changed declaration");
+        let got = run(&c, &["add", "--check"]);
+        assert_eq!(got.code, 1, "{}", got.all());
+        assert!(got.out.contains("behind"), "{}", got.out);
+    }
+
+    #[test]
+    fn a_vendored_pack_written_by_another_generator_version_is_current() {
+        // The version a pack names is the generator's, never compared with the
+        // running one: a pack written by 2.0.0 reads the same under 3.0.0.
+        let fleet = producer("other-version-fleet");
+        let pack = fs::read_to_string(fleet.join("greentopo.pack")).unwrap();
+        let older: String = pack
+            .lines()
+            .map(|l| {
+                if l.starts_with("greentopo: ") {
+                    "greentopo: \"0.1.0\"".to_string()
+                } else {
+                    l.to_string()
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        assert_ne!(older, pack);
+        fs::write(fleet.join("greentopo.pack"), older).unwrap();
+        commit_all(&fleet, "an older generator");
+        let c = vendored_from(&fleet, "other-version-consumer");
+
+        let got = run(&c, &["check"]);
+        assert_eq!(got.code, 0, "{}", got.all());
+        assert!(!got.all().contains("warning:"), "{}", got.all());
+        let got = run(&c, &["add", "--check"]);
+        assert_eq!(got.code, 0, "{}", got.all());
+        assert!(got.out.contains("current"), "{}", got.out);
+    }
 }

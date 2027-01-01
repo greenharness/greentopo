@@ -38,7 +38,7 @@ needless_pass_by_value = "warn"
 redundant_clone = "warn"
 
 [workspace.dependencies]
-greentopo-core = { path = "crates/greentopo-core", version = "4.0.1" }
+greentopo-core = { path = "crates/greentopo-core", version = "=4.0.1" }
 
 [profile.release]
 strip = true
