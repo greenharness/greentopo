@@ -436,65 +436,6 @@ fn a_malformed_header_reads_as_stale() {
     assert!(got.out.contains("no version header"), "{}", got.out);
 }
 
-/// A newer script is not stale; the settings beside it still can be. Exit 0
-/// means wired AND current-or-newer, never one without the other.
-#[test]
-fn a_newer_script_does_not_excuse_unwired_settings() {
-    let r = scratch("newer-unwired");
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-    let newer = script_as_if_written_by("999.0.0", true);
-    fs::write(script_path(&r), &newer).unwrap();
-
-    for broken in [
-        None,
-        Some(
-            r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"sh .claude/hooks/other.sh"}]}]}}"#,
-        ),
-    ] {
-        match broken {
-            None => fs::remove_file(r.join(".claude/settings.json")).unwrap(),
-            Some(body) => fs::write(r.join(".claude/settings.json"), body).unwrap(),
-        }
-        let got = run(&r, &["hook", "install", "--check"]);
-        assert_eq!(got.code, 1, "{:?}: {}{}", broken, got.out, got.err);
-        assert!(got.out.contains("newer"), "{}", got.out);
-        assert!(
-            got.out.contains("stale  .claude/settings.json"),
-            "{}",
-            got.out
-        );
-
-        let got = run(&r, &["hook", "install"]);
-        assert_eq!(got.code, 0, "{}{}", got.out, got.err);
-        assert!(settings(&r).contains("sh .claude/hooks/greentopo-heads.sh"));
-        assert_eq!(
-            fs::read_to_string(script_path(&r)).unwrap(),
-            newer,
-            "only the settings were written"
-        );
-        assert_eq!(run(&r, &["hook", "install", "--check"]).code, 0);
-    }
-}
-
-#[test]
-fn a_newer_script_with_invalid_settings_touches_nothing() {
-    let r = scratch("newer-bad-json");
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-    let newer = script_as_if_written_by("999.0.0", true);
-    fs::write(script_path(&r), &newer).unwrap();
-    fs::write(r.join(".claude/settings.json"), "{ not json").unwrap();
-
-    for args in [
-        &["hook", "install", "--check"][..],
-        &["hook", "install"][..],
-    ] {
-        let got = run(&r, args);
-        assert_eq!(got.code, 3, "{:?}: {}{}", args, got.out, got.err);
-        assert_eq!(fs::read_to_string(script_path(&r)).unwrap(), newer);
-        assert_eq!(settings(&r), "{ not json");
-    }
-}
-
 // --- workflow pins --------------------------------------------------------
 
 fn workflow(r: &Path, rel: &str, body: &str) {
@@ -940,5 +881,64 @@ mod own_version {
             v,
             next
         );
+    }
+
+    /// A newer script is not stale; the settings beside it still can be. Exit 0
+    /// means wired AND current-or-newer, never one without the other.
+    #[test]
+    fn a_newer_script_does_not_excuse_unwired_settings() {
+        let r = scratch("newer-unwired");
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
+        let newer = script_as_if_written_by("999.0.0", true);
+        fs::write(script_path(&r), &newer).unwrap();
+
+        for broken in [
+            None,
+            Some(
+                r#"{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"sh .claude/hooks/other.sh"}]}]}}"#,
+            ),
+        ] {
+            match broken {
+                None => fs::remove_file(r.join(".claude/settings.json")).unwrap(),
+                Some(body) => fs::write(r.join(".claude/settings.json"), body).unwrap(),
+            }
+            let got = run(&r, &["hook", "install", "--check"]);
+            assert_eq!(got.code, 1, "{:?}: {}{}", broken, got.out, got.err);
+            assert!(got.out.contains("newer"), "{}", got.out);
+            assert!(
+                got.out.contains("stale  .claude/settings.json"),
+                "{}",
+                got.out
+            );
+
+            let got = run(&r, &["hook", "install"]);
+            assert_eq!(got.code, 0, "{}{}", got.out, got.err);
+            assert!(settings(&r).contains("sh .claude/hooks/greentopo-heads.sh"));
+            assert_eq!(
+                fs::read_to_string(script_path(&r)).unwrap(),
+                newer,
+                "only the settings were written"
+            );
+            assert_eq!(run(&r, &["hook", "install", "--check"]).code, 0);
+        }
+    }
+
+    #[test]
+    fn a_newer_script_with_invalid_settings_touches_nothing() {
+        let r = scratch("newer-bad-json");
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
+        let newer = script_as_if_written_by("999.0.0", true);
+        fs::write(script_path(&r), &newer).unwrap();
+        fs::write(r.join(".claude/settings.json"), "{ not json").unwrap();
+
+        for args in [
+            &["hook", "install", "--check"][..],
+            &["hook", "install"][..],
+        ] {
+            let got = run(&r, args);
+            assert_eq!(got.code, 3, "{:?}: {}{}", args, got.out, got.err);
+            assert_eq!(fs::read_to_string(script_path(&r)).unwrap(), newer);
+            assert_eq!(settings(&r), "{ not json");
+        }
     }
 }

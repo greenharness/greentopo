@@ -189,7 +189,8 @@ jobs:
       # The tests that read this crate's own version, grouped in `own_version`
       # modules. They stay out of `ci-main-rust`
       # (ci.version-exempt-gates-read-no-version), so no note ever skips them.
-      # The count check fails a renamed module, which would run nothing here.
+      # Three test targets hold a module, one result line each: the count check
+      # fails a renamed one, which would leave its tests in the gate.
       - id: version
         if: ${{ !cancelled() }}
         shell: bash
@@ -198,8 +199,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/main-tests"
-          cargo test own_version:: 2>&1 | tee "$RUNNER_TEMP/main-tests/test.log"
-          grep -q '^test result: ok\. [1-9]' "$RUNNER_TEMP/main-tests/test.log"
+          cargo test --no-fail-fast own_version:: 2>&1 | tee "$RUNNER_TEMP/main-tests/test.log"
+          [ "$(grep -c '^test result: ok\. [1-9]' "$RUNNER_TEMP/main-tests/test.log")" -eq 3 ]
       - id: plain
         if: ${{ needs.mode.outputs.mode != 'rnd' && !contains(fromJSON(steps.attest.outputs.gates || '[]'), 'pre-push-cargo-test') && !contains(fromJSON(steps.main.outputs.gates || '[]'), 'ci-main-rust') }}
         run: cargo test -- --skip 'own_version::'
