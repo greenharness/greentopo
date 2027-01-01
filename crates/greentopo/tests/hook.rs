@@ -425,45 +425,6 @@ fn script_as_if_written_by(version: &str, change_body: bool) -> String {
     s
 }
 
-/// A consumer holding a script from 1.4.0 or earlier — no marker line — is
-/// told it is stale, once. From then on the header answers.
-#[test]
-fn a_headerless_script_reads_as_stale() {
-    let r = scratch("stale-script");
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-
-    let current = greentopo::hook::script();
-    let start = current
-        .find("# The rules the decisions")
-        .expect("the rules block");
-    let end = current
-        .find("if [ -s \"$notes\" ]")
-        .expect("the notes block");
-    let previous = format!("{}{}", &current[..start], &current[end..]).replace(
-        &format!(
-            "{}{}\n",
-            greentopo::hook::VERSION_MARKER,
-            env!("CARGO_PKG_VERSION")
-        ),
-        "",
-    );
-    assert!(
-        !previous.contains("greentopo-hook: written by"),
-        "{}",
-        previous
-    );
-    fs::write(script_path(&r), &previous).unwrap();
-
-    let got = run(&r, &["hook", "install", "--check"]);
-    assert_eq!(got.code, 1, "{}{}", got.out, got.err);
-    assert!(got.out.contains("stale"), "{}", got.out);
-    assert!(got.out.contains("no version header"), "{}", got.out);
-    assert!(got.out.contains("out of date"), "{}", got.out);
-
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-    assert_eq!(run(&r, &["hook", "install", "--check"]).code, 0);
-}
-
 #[test]
 fn a_malformed_header_reads_as_stale() {
     let r = scratch("malformed-header");
@@ -473,73 +434,6 @@ fn a_malformed_header_reads_as_stale() {
     let got = run(&r, &["hook", "install", "--check"]);
     assert_eq!(got.code, 1, "{}{}", got.out, got.err);
     assert!(got.out.contains("no version header"), "{}", got.out);
-}
-
-#[test]
-fn a_script_from_an_older_greentopo_is_stale() {
-    let r = scratch("older-script");
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-    fs::write(script_path(&r), script_as_if_written_by("0.0.1", false)).unwrap();
-
-    let got = run(&r, &["hook", "install", "--check"]);
-    assert_eq!(got.code, 1, "{}{}", got.out, got.err);
-    assert!(
-        got.out.contains("written by greentopo 0.0.1"),
-        "{}",
-        got.out
-    );
-
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-    assert_eq!(
-        fs::read_to_string(script_path(&r)).unwrap(),
-        greentopo::hook::script()
-    );
-}
-
-/// Same release, different bytes: the header does not excuse a hand edit.
-#[test]
-fn a_hand_edit_at_the_same_version_is_stale() {
-    let r = scratch("same-version-edit");
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-    fs::write(
-        script_path(&r),
-        script_as_if_written_by(env!("CARGO_PKG_VERSION"), true),
-    )
-    .unwrap();
-
-    let got = run(&r, &["hook", "install", "--check"]);
-    assert_eq!(got.code, 1, "{}{}", got.out, got.err);
-    assert!(got.out.contains("(regenerated)"), "{}", got.out);
-}
-
-/// The reason the header exists: a workstation that upgraded first must not
-/// redden CI pinned to the release before it, and an older greentopo must not
-/// downgrade what a newer one wrote.
-#[test]
-fn a_script_from_a_newer_greentopo_is_not_stale_and_install_leaves_it() {
-    let r = scratch("newer-script");
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-    let newer = script_as_if_written_by("999.0.0", true);
-    fs::write(script_path(&r), &newer).unwrap();
-
-    let got = run(&r, &["hook", "install", "--check"]);
-    assert_eq!(got.code, 0, "{}{}", got.out, got.err);
-    assert!(got.out.contains("newer"), "{}", got.out);
-    assert!(
-        got.out.contains("written by greentopo 999.0.0"),
-        "{}",
-        got.out
-    );
-    assert!(got.out.contains("up to date"), "{}", got.out);
-
-    let got = run(&r, &["hook", "install"]);
-    assert_eq!(got.code, 0, "{}{}", got.out, got.err);
-    assert!(got.out.contains("left alone"), "{}", got.out);
-    assert_eq!(
-        fs::read_to_string(script_path(&r)).unwrap(),
-        newer,
-        "install must not downgrade a newer script"
-    );
 }
 
 /// A newer script is not stale; the settings beside it still can be. Exit 0
@@ -607,71 +501,6 @@ fn workflow(r: &Path, rel: &str, body: &str) {
     let p = r.join(rel);
     fs::create_dir_all(p.parent().unwrap()).unwrap();
     fs::write(p, body).unwrap();
-}
-
-/// One line per pin that disagrees with the running greentopo, in both modes, on
-/// stdout, and never in the exit code: the pin is CI's to move, and a lagging
-/// one can be a decision.
-#[test]
-fn a_pin_behind_or_ahead_is_noted_and_never_changes_the_exit_code() {
-    let r = scratch("pins");
-    let bare = run(&r, &["hook", "install", "--check"]);
-    assert_eq!(bare.code, 1);
-    assert!(!bare.out.contains("note"), "{}", bare.out);
-
-    workflow(
-        &r,
-        ".github/workflows/adr.yaml",
-        "jobs:\n  adr:\n    steps:\n      - name: Ensure greentopo\n        env:\n          GREENTOPO_VERSION: 0.1.0\n        run: echo \"$GREENTOPO_VERSION\" ${GREENTOPO_VERSION}\n",
-    );
-    workflow(
-        &r,
-        ".forgejo/workflows/ci.yml",
-        "env:\n  GREENTOPO_VERSION: 999.0.0\nsteps:\n  - env:\n      GREENTOPO_VERSION: 0.1.0\n",
-    );
-    workflow(
-        &r,
-        ".github/workflows/notes.md",
-        "GREENTOPO_VERSION: 0.1.0\n",
-    );
-    fs::write(
-        r.join(".github/workflows/bad.yaml"),
-        [0xff, 0xfe, b'A', b'V'].as_slice(),
-    )
-    .unwrap();
-
-    let expected = [
-        "  note   .github/workflows/adr.yaml:6 pins GREENTOPO_VERSION 0.1.0; this is ",
-        "  note   .forgejo/workflows/ci.yml:5 pins GREENTOPO_VERSION 0.1.0; this is ",
-        "  note   .forgejo/workflows/ci.yml:2 pins GREENTOPO_VERSION 999.0.0, ahead of this ",
-    ];
-    let got = run(&r, &["hook", "install", "--check"]);
-    assert_eq!(got.code, bare.code, "{}{}", got.out, got.err);
-    assert_eq!(got.out.matches("  note   ").count(), 3, "{}", got.out);
-    for e in expected {
-        assert!(got.out.contains(e), "missing {:?} in {}", e, got.out);
-    }
-
-    let got = run(&r, &["hook", "install"]);
-    assert_eq!(got.code, 0, "{}{}", got.out, got.err);
-    assert_eq!(got.out.matches("  note   ").count(), 3, "{}", got.out);
-    for e in expected {
-        assert!(got.out.contains(e), "missing {:?} in {}", e, got.out);
-    }
-    assert_eq!(run(&r, &["hook", "install", "--check"]).code, 0);
-}
-
-#[test]
-fn a_pin_equal_to_the_running_greentopo_is_silent() {
-    let r = scratch("pins-current");
-    workflow(
-        &r,
-        ".github/workflows/adr.yaml",
-        &format!("env:\n  GREENTOPO_VERSION: {}\n", env!("CARGO_PKG_VERSION")),
-    );
-    let got = run(&r, &["hook", "install"]);
-    assert_eq!(got.code, 0, "{}{}", got.out, got.err);
-    assert!(!got.out.contains("note"), "{}", got.out);
 }
 
 /// The property that makes this safe to commit: a session must not fail, or
@@ -829,32 +658,6 @@ fn the_hook_says_nothing_about_traits_without_areas() {
 }
 
 #[test]
-fn an_greentopo_older_than_the_hook_says_so_first() {
-    let r = scratch("stale-binary");
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-    let p = r.join(".claude/hooks/greentopo-heads.sh");
-    let s = fs::read_to_string(&p).unwrap();
-    fs::write(&p, s.replacen(env!("CARGO_PKG_VERSION"), "99.0.0", 1)).unwrap();
-    let got = sh(&r, Some(&path_with_greentopo()));
-    assert!(
-        got.out.starts_with(&format!(
-            "GREENTOPO {} IS OLDER THAN THIS HOOK (written by 99.0.0)",
-            env!("CARGO_PKG_VERSION")
-        )),
-        "{}",
-        got.out
-    );
-    // The decisions still follow when the corpus loads.
-    assert!(got.out.contains("| a.b |"), "{}", got.out);
-
-    // The same release, or a newer binary, says nothing.
-    fs::write(&p, s.replacen(env!("CARGO_PKG_VERSION"), "0.1.0", 1)).unwrap();
-    assert!(!sh(&r, Some(&path_with_greentopo()))
-        .out
-        .contains("OLDER THAN"));
-}
-
-#[test]
 fn a_corpus_that_will_not_load_gets_one_line_not_silence() {
     let r = scratch("broken");
     assert_eq!(run(&r, &["hook", "install"]).code, 0);
@@ -900,38 +703,242 @@ fn the_generated_script_is_shellcheck_clean() {
     );
 }
 
-/// Prereleases order the way semver says. A script written by this release's
-/// own `-rc1` is older than the release, so it must not warn; one written by
-/// the next patch's `-rc1` is newer, so it must. 1.7.x compared the numeric
-/// core only and got the first one backwards.
-#[test]
-fn a_prerelease_writer_is_ordered_by_semver() {
-    let v = env!("CARGO_PKG_VERSION");
-    let r = scratch("prerelease-writer");
-    assert_eq!(run(&r, &["hook", "install"]).code, 0);
-    let p = r.join(".claude/hooks/greentopo-heads.sh");
-    let s = fs::read_to_string(&p).unwrap();
+/// Every test that reads this crate's own version. CI runs them on every run
+/// and leaves them out of the `ci-main-rust` gate, which a version-only bump
+/// reuses (ci.version-exempt-gates-read-no-version): a new one belongs here.
+mod own_version {
+    use super::*;
 
-    fs::write(&p, s.replacen(v, &format!("{}-rc1", v), 1)).unwrap();
-    assert!(
-        !sh(&r, Some(&path_with_greentopo()))
-            .out
-            .contains("OLDER THAN"),
-        "{}-rc1 is older than {}",
-        v,
-        v
-    );
+    /// A consumer holding a script from 1.4.0 or earlier — no marker line — is
+    /// told it is stale, once. From then on the header answers.
+    #[test]
+    fn a_headerless_script_reads_as_stale() {
+        let r = scratch("stale-script");
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
 
-    let mut parts: Vec<u64> = v.split('.').map(|x| x.parse().unwrap()).collect();
-    parts[2] += 1;
-    let next = format!("{}.{}.{}-rc1", parts[0], parts[1], parts[2]);
-    fs::write(&p, s.replacen(v, &next, 1)).unwrap();
-    assert!(
-        sh(&r, Some(&path_with_greentopo()))
+        let current = greentopo::hook::script();
+        let start = current
+            .find("# The rules the decisions")
+            .expect("the rules block");
+        let end = current
+            .find("if [ -s \"$notes\" ]")
+            .expect("the notes block");
+        let previous = format!("{}{}", &current[..start], &current[end..]).replace(
+            &format!(
+                "{}{}\n",
+                greentopo::hook::VERSION_MARKER,
+                env!("CARGO_PKG_VERSION")
+            ),
+            "",
+        );
+        assert!(
+            !previous.contains("greentopo-hook: written by"),
+            "{}",
+            previous
+        );
+        fs::write(script_path(&r), &previous).unwrap();
+
+        let got = run(&r, &["hook", "install", "--check"]);
+        assert_eq!(got.code, 1, "{}{}", got.out, got.err);
+        assert!(got.out.contains("stale"), "{}", got.out);
+        assert!(got.out.contains("no version header"), "{}", got.out);
+        assert!(got.out.contains("out of date"), "{}", got.out);
+
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
+        assert_eq!(run(&r, &["hook", "install", "--check"]).code, 0);
+    }
+
+    #[test]
+    fn a_script_from_an_older_greentopo_is_stale() {
+        let r = scratch("older-script");
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
+        fs::write(script_path(&r), script_as_if_written_by("0.0.1", false)).unwrap();
+
+        let got = run(&r, &["hook", "install", "--check"]);
+        assert_eq!(got.code, 1, "{}{}", got.out, got.err);
+        assert!(
+            got.out.contains("written by greentopo 0.0.1"),
+            "{}",
+            got.out
+        );
+
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
+        assert_eq!(
+            fs::read_to_string(script_path(&r)).unwrap(),
+            greentopo::hook::script()
+        );
+    }
+
+    /// Same release, different bytes: the header does not excuse a hand edit.
+    #[test]
+    fn a_hand_edit_at_the_same_version_is_stale() {
+        let r = scratch("same-version-edit");
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
+        fs::write(
+            script_path(&r),
+            script_as_if_written_by(env!("CARGO_PKG_VERSION"), true),
+        )
+        .unwrap();
+
+        let got = run(&r, &["hook", "install", "--check"]);
+        assert_eq!(got.code, 1, "{}{}", got.out, got.err);
+        assert!(got.out.contains("(regenerated)"), "{}", got.out);
+    }
+
+    /// The reason the header exists: a workstation that upgraded first must not
+    /// redden CI pinned to the release before it, and an older greentopo must not
+    /// downgrade what a newer one wrote.
+    #[test]
+    fn a_script_from_a_newer_greentopo_is_not_stale_and_install_leaves_it() {
+        let r = scratch("newer-script");
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
+        let newer = script_as_if_written_by("999.0.0", true);
+        fs::write(script_path(&r), &newer).unwrap();
+
+        let got = run(&r, &["hook", "install", "--check"]);
+        assert_eq!(got.code, 0, "{}{}", got.out, got.err);
+        assert!(got.out.contains("newer"), "{}", got.out);
+        assert!(
+            got.out.contains("written by greentopo 999.0.0"),
+            "{}",
+            got.out
+        );
+        assert!(got.out.contains("up to date"), "{}", got.out);
+
+        let got = run(&r, &["hook", "install"]);
+        assert_eq!(got.code, 0, "{}{}", got.out, got.err);
+        assert!(got.out.contains("left alone"), "{}", got.out);
+        assert_eq!(
+            fs::read_to_string(script_path(&r)).unwrap(),
+            newer,
+            "install must not downgrade a newer script"
+        );
+    }
+
+    /// One line per pin that disagrees with the running greentopo, in both modes, on
+    /// stdout, and never in the exit code: the pin is CI's to move, and a lagging
+    /// one can be a decision.
+    #[test]
+    fn a_pin_behind_or_ahead_is_noted_and_never_changes_the_exit_code() {
+        let r = scratch("pins");
+        let bare = run(&r, &["hook", "install", "--check"]);
+        assert_eq!(bare.code, 1);
+        assert!(!bare.out.contains("note"), "{}", bare.out);
+
+        workflow(
+            &r,
+            ".github/workflows/adr.yaml",
+            "jobs:\n  adr:\n    steps:\n      - name: Ensure greentopo\n        env:\n          GREENTOPO_VERSION: 0.1.0\n        run: echo \"$GREENTOPO_VERSION\" ${GREENTOPO_VERSION}\n",
+        );
+        workflow(
+            &r,
+            ".forgejo/workflows/ci.yml",
+            "env:\n  GREENTOPO_VERSION: 999.0.0\nsteps:\n  - env:\n      GREENTOPO_VERSION: 0.1.0\n",
+        );
+        workflow(
+            &r,
+            ".github/workflows/notes.md",
+            "GREENTOPO_VERSION: 0.1.0\n",
+        );
+        fs::write(
+            r.join(".github/workflows/bad.yaml"),
+            [0xff, 0xfe, b'A', b'V'].as_slice(),
+        )
+        .unwrap();
+
+        let expected = [
+            "  note   .github/workflows/adr.yaml:6 pins GREENTOPO_VERSION 0.1.0; this is ",
+            "  note   .forgejo/workflows/ci.yml:5 pins GREENTOPO_VERSION 0.1.0; this is ",
+            "  note   .forgejo/workflows/ci.yml:2 pins GREENTOPO_VERSION 999.0.0, ahead of this ",
+        ];
+        let got = run(&r, &["hook", "install", "--check"]);
+        assert_eq!(got.code, bare.code, "{}{}", got.out, got.err);
+        assert_eq!(got.out.matches("  note   ").count(), 3, "{}", got.out);
+        for e in expected {
+            assert!(got.out.contains(e), "missing {:?} in {}", e, got.out);
+        }
+
+        let got = run(&r, &["hook", "install"]);
+        assert_eq!(got.code, 0, "{}{}", got.out, got.err);
+        assert_eq!(got.out.matches("  note   ").count(), 3, "{}", got.out);
+        for e in expected {
+            assert!(got.out.contains(e), "missing {:?} in {}", e, got.out);
+        }
+        assert_eq!(run(&r, &["hook", "install", "--check"]).code, 0);
+    }
+
+    #[test]
+    fn a_pin_equal_to_the_running_greentopo_is_silent() {
+        let r = scratch("pins-current");
+        workflow(
+            &r,
+            ".github/workflows/adr.yaml",
+            &format!("env:\n  GREENTOPO_VERSION: {}\n", env!("CARGO_PKG_VERSION")),
+        );
+        let got = run(&r, &["hook", "install"]);
+        assert_eq!(got.code, 0, "{}{}", got.out, got.err);
+        assert!(!got.out.contains("note"), "{}", got.out);
+    }
+
+    #[test]
+    fn an_greentopo_older_than_the_hook_says_so_first() {
+        let r = scratch("stale-binary");
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
+        let p = r.join(".claude/hooks/greentopo-heads.sh");
+        let s = fs::read_to_string(&p).unwrap();
+        fs::write(&p, s.replacen(env!("CARGO_PKG_VERSION"), "99.0.0", 1)).unwrap();
+        let got = sh(&r, Some(&path_with_greentopo()));
+        assert!(
+            got.out.starts_with(&format!(
+                "GREENTOPO {} IS OLDER THAN THIS HOOK (written by 99.0.0)",
+                env!("CARGO_PKG_VERSION")
+            )),
+            "{}",
+            got.out
+        );
+        // The decisions still follow when the corpus loads.
+        assert!(got.out.contains("| a.b |"), "{}", got.out);
+
+        // The same release, or a newer binary, says nothing.
+        fs::write(&p, s.replacen(env!("CARGO_PKG_VERSION"), "0.1.0", 1)).unwrap();
+        assert!(!sh(&r, Some(&path_with_greentopo()))
             .out
-            .starts_with(&format!("GREENTOPO {} IS OLDER THAN THIS HOOK", v)),
-        "{} is older than {}",
-        v,
-        next
-    );
+            .contains("OLDER THAN"));
+    }
+
+    /// Prereleases order the way semver says. A script written by this release's
+    /// own `-rc1` is older than the release, so it must not warn; one written by
+    /// the next patch's `-rc1` is newer, so it must. 1.7.x compared the numeric
+    /// core only and got the first one backwards.
+    #[test]
+    fn a_prerelease_writer_is_ordered_by_semver() {
+        let v = env!("CARGO_PKG_VERSION");
+        let r = scratch("prerelease-writer");
+        assert_eq!(run(&r, &["hook", "install"]).code, 0);
+        let p = r.join(".claude/hooks/greentopo-heads.sh");
+        let s = fs::read_to_string(&p).unwrap();
+
+        fs::write(&p, s.replacen(v, &format!("{}-rc1", v), 1)).unwrap();
+        assert!(
+            !sh(&r, Some(&path_with_greentopo()))
+                .out
+                .contains("OLDER THAN"),
+            "{}-rc1 is older than {}",
+            v,
+            v
+        );
+
+        let mut parts: Vec<u64> = v.split('.').map(|x| x.parse().unwrap()).collect();
+        parts[2] += 1;
+        let next = format!("{}.{}.{}-rc1", parts[0], parts[1], parts[2]);
+        fs::write(&p, s.replacen(v, &next, 1)).unwrap();
+        assert!(
+            sh(&r, Some(&path_with_greentopo()))
+                .out
+                .starts_with(&format!("GREENTOPO {} IS OLDER THAN THIS HOOK", v)),
+            "{} is older than {}",
+            v,
+            next
+        );
+    }
 }
