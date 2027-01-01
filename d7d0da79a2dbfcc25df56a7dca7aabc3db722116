@@ -1,0 +1,18 @@
+greengate-provenance-v1
+commit 72dadf50cdbc484faca29e79a15369deb08e251a
+tree d7d0da79a2dbfcc25df56a7dca7aabc3db722116
+canon 123b5d833e4dc69d4f223ce99dfa43d4e78aee58
+patch 41822642ced2b3e3ab1d51d8b7c2bc010611f879
+plan docs/plans/2027-01-01-rust-cli-version-route.md 770e16fd8f75a61ea5eb2d55339dc996c6906e4ee88ad378f116f4a679161f55
+review reviewed 92aae3f555d63d456e0d4a7b2792516f6e7b549eb0227b8f988549107437d94a
+code-review platform reviewed 92aae3f555d63d456e0d4a7b2792516f6e7b549eb0227b8f988549107437d94a
+code-review lang:rust reviewed 92aae3f555d63d456e0d4a7b2792516f6e7b549eb0227b8f988549107437d94a
+preview not-required
+producer greenbelay 6.40.0
+
+-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg7UOvJ8myo4dhW907VFty7T/bUV
+RFQerK+MWJ4bjChwcAAAAUZ3JlZW5nYXRlLXByb3ZlbmFuY2UAAAAAAAAABnNoYTUxMgAA
+AFMAAAALc3NoLWVkMjU1MTkAAABA27GXyZD8pcEbvvgoNQuPQofPg1wO3gOwQlbd2Ykub7
+/a6ANS1YEWtfninWrGQbAEj3E5+7xjS3LvEeEPyMyiDA==
+-----END SSH SIGNATURE-----
